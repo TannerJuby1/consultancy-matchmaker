@@ -1,0 +1,37 @@
+# .sdlc/config.yaml  (committed)
+base_branch: main
+docs_dir: docs/plans
+rules_dir: rules             # project-wide rules; stack rules also live in backend/rules and frontend/rules
+rules_ignore: []
+commands:
+  preamble: ""
+  lint: "cd backend && uv run ruff check . && cd ../frontend && npm run lint && npm run typecheck && npm run format:check"
+  typecheck: "cd frontend && npm run typecheck"
+  test_changed: "cd backend && uv run pytest -q && cd ../frontend && npm test"
+  test_all: "cd backend && uv run pytest -q && cd ../frontend && npm test && npm run build"
+packs: [karpathy, tdd, security, react, fastapi]
+disable: []
+feature_docs: never
+story_id: never
+commit_prefix: "Step {n}"
+pr:
+  draft: true
+  labels: []
+  release_note: false
+  commit_log: append
+correction_cap: 3
+
+models:
+  main: claude-agent/sonnet
+  default: claude-agent/sonnet
+  implementer: claude-agent/sonnet
+  implementer_light: claude-agent/haiku
+  recon: claude-agent/haiku
+  verifier: claude-agent/haiku
+  curator: openai/gpt-5.6-luna
+  plan_auditor: openai/gpt-5.6-luna
+  spec_critic: openai/gpt-6.2-sol
+  step_reviewer: openai/gpt-6.2-sol
+  policy_reviewer: openai/gpt-6.2-sol
+
+skip: []
