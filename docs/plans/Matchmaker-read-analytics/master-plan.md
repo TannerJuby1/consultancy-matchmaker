@@ -32,7 +32,7 @@ Marks: ☐ not planned yet · 📝 step plan approved (ready to build) · ✅ do
 4. ✅ **Tier 1 UI**  (requirements: R1, R2, R3, R6)
    - Change: router + layout, TanStack Query, Discover, Consultant, Projects, Requests pages, Roadmap panels with disabled buttons, loading/empty/error/warming states.
    - Verify: `npm run lint && typecheck && format:check && npm test`; manual walk-through locally against real Lakebase.
-5. ☐ **Deploy Tier 1 + smoke script (GATE)**  (requirements: R7)
+5. ✅ **Deploy Tier 1 + smoke script (GATE)**  (requirements: R7)
    - Change: finish bundle (app resources, env, sync of `backend/static`), `make deploy`, post-deploy smoke script hitting the deployed endpoints.
    - Verify: real CLI output for validate/deploy/run; smoke script passes against the deployed URL; app opens from Compute > Apps. Tier 2 starts only after this.
 6. ☐ **Tier 2: extracts + Lakeflow pipeline**  (requirements: R8)
