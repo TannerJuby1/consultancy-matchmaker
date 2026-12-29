@@ -117,13 +117,28 @@ test('shows a loading state while the request is pending', async () => {
   expect(screen.queryByText(/warming up/i)).toBeNull()
 })
 
-test('a 503 Database unavailable shows the warming-up message', async () => {
+test('a 503 shows warming up while retried, then unavailable with a working Try again', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  let down = true
   stubApi({
     ...baseRoutes,
-    '/api/consultants': () => jsonResponse({ detail: 'Database unavailable' }, 503),
+    '/api/consultants': () =>
+      down ? jsonResponse({ detail: 'Database unavailable' }, 503) : jsonResponse(page([ada])),
   })
-  renderApp('/')
-  expect(await screen.findByText(/warming up/i)).toBeInTheDocument()
+  renderApp('/', { productionRetries: true })
+  const results = await screen.findByRole('region', { name: 'Results' })
+  expect(await within(results).findByText(/warming up/i)).toBeInTheDocument()
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(10_000)
+  })
+  expect(within(results).getByRole('alert')).toHaveTextContent(
+    'The service is unavailable right now.',
+  )
+  expect(within(results).queryByText(/warming up/i)).toBeNull()
+
+  down = false
+  await userEvent.click(within(results).getByRole('button', { name: 'Try again' }))
+  expect(await screen.findByRole('link', { name: 'Ada Lovelace' })).toBeInTheDocument()
 })
 
 test('a request pending over 4 seconds shows the warming-up message', async () => {
@@ -223,14 +238,20 @@ describe('skills dropdown status', () => {
     expect(await screen.findByRole('link', { name: 'Ada Lovelace' })).toBeInTheDocument()
   })
 
-  test('shows warming when the database is unavailable', async () => {
+  test('shows waking up while 503s are retried, then skills unavailable', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
     stubApi({
       ...baseRoutes,
       '/api/skills': () => jsonResponse({ detail: 'Database unavailable' }, 503),
       '/api/consultants': consultantsRoute,
     })
-    renderApp('/')
+    renderApp('/', { productionRetries: true })
     expect(await screen.findByText(/Skills are waking up/)).toBeInTheDocument()
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10_000)
+    })
+    expect(screen.getByText(/Skills unavailable: Database unavailable/)).toBeInTheDocument()
+    expect(screen.queryByText(/Skills are waking up/)).toBeNull()
   })
 
   test('shows No skills when the list is empty', async () => {

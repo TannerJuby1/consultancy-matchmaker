@@ -663,6 +663,9 @@ READ_ROUTES = [
     "/api/projects/1",
     "/api/requests",
     "/api/roadmap",
+    "/api/analytics/skill-coverage",
+    "/api/analytics/demand-supply",
+    "/api/analytics/collab-flow",
 ]
 
 

@@ -144,6 +144,47 @@ def check_roadmap(base: str, http: HttpFn) -> str:
     return f"{len(data['items'])} items"
 
 
+EXPECTED_REQUESTS = 120  # the canonical dataset: every request appears once in demand and in flow
+
+
+def _analytics_items(base: str, http: HttpFn, name: str) -> tuple[str, list]:
+    url = f"{base}/api/analytics/{name}"
+    items = _json(http, url).get("items")
+    _require(isinstance(items, list) and bool(items), url, "no rows (gold table empty?)")
+    return url, items
+
+
+def _request_total(url: str, items: list) -> int:
+    counts = [i.get("request_count") for i in items if isinstance(i, dict)]
+    _require(
+        len(counts) == len(items) and all(isinstance(c, int) for c in counts),
+        url,
+        "a row lacks an integer request_count",
+    )
+    return sum(counts)
+
+
+def check_analytics_skill_coverage(base: str, http: HttpFn) -> str:
+    url, items = _analytics_items(base, http, "skill-coverage")
+    ok = all(isinstance(i, dict) and isinstance(i.get("consultant_count"), int) for i in items)
+    _require(ok, url, "a row lacks an integer consultant_count")
+    return f"{len(items)} rows"
+
+
+def check_analytics_demand_supply(base: str, http: HttpFn) -> str:
+    url, items = _analytics_items(base, http, "demand-supply")
+    total = _request_total(url, items)
+    _require(total == EXPECTED_REQUESTS, url, f"request_count sums to {total}, expected 120")
+    return f"{len(items)} skills, {total} requests"
+
+
+def check_analytics_collab_flow(base: str, http: HttpFn) -> str:
+    url, items = _analytics_items(base, http, "collab-flow")
+    total = _request_total(url, items)
+    _require(total == EXPECTED_REQUESTS, url, f"request_count sums to {total}, expected 120")
+    return f"{len(items)} flows, {total} requests"
+
+
 def check_post_rejected(base: str, http: HttpFn) -> str:
     _fetch(http, "POST", f"{base}/api/consultants", expect=405)
     return "405"
@@ -178,6 +219,9 @@ CHECKS: list[Callable[[str, HttpFn], str]] = [
     check_projects,
     check_open_requests,
     check_roadmap,
+    check_analytics_skill_coverage,
+    check_analytics_demand_supply,
+    check_analytics_collab_flow,
     check_post_rejected,
     check_identity,
     check_deep_link,
@@ -249,7 +293,8 @@ def make_http(token: str) -> HttpFn:
             data=b"{}" if method == "POST" else None,
             headers={"Authorization": f"Bearer {token}", "Accept": "application/json, text/html"},
         )
-        timeout = DEEP_HEALTH_TIMEOUT if url.endswith("/health/deep") else DEFAULT_TIMEOUT
+        slow = url.endswith("/health/deep") or "/api/analytics/" in url  # may wake the warehouse
+        timeout = DEEP_HEALTH_TIMEOUT if slow else DEFAULT_TIMEOUT
         try:
             with opener.open(req, timeout=timeout) as resp:
                 body = resp.read().decode(errors="replace")

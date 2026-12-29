@@ -216,3 +216,11 @@ td {
 .empty {
   color: var(--muted);
 }
+
+.chart {
+  margin-bottom: 2rem;
+}
+
+.chart details {
+  margin-top: 0.5rem;
+}

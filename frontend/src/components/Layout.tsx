@@ -29,6 +29,7 @@ export function Layout() {
           </NavLink>
           <NavLink to="/projects">Projects</NavLink>
           <NavLink to="/requests">Requests</NavLink>
+          <NavLink to="/analytics">Analytics</NavLink>
         </nav>
         <CurrentUser />
       </header>

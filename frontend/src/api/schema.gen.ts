@@ -4,6 +4,57 @@
  */
 
 export interface paths {
+    "/api/analytics/collab-flow": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Requests from requester office to expert office, by status */
+        get: operations["collab_flow_api_analytics_collab_flow_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/analytics/demand-supply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Requests (demand) versus consultants at proficiency >= 3 (supply), per skill */
+        get: operations["demand_supply_api_analytics_demand_supply_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/analytics/skill-coverage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Consultants per skill and office */
+        get: operations["skill_coverage_api_analytics_skill_coverage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/consultants": {
         parameters: {
             query?: never;
@@ -220,6 +271,34 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** CollabFlowList */
+        CollabFlowList: {
+            /** Items */
+            items: components["schemas"]["CollabFlowRead"][];
+        };
+        /**
+         * CollabFlowRead
+         * @description Requests from a requester's office to an expert's office, by status.
+         */
+        CollabFlowRead: {
+            /**
+             * Expert Office
+             * @enum {string}
+             */
+            expert_office: "US" | "India";
+            /** Request Count */
+            request_count: number;
+            /**
+             * Requester Office
+             * @enum {string}
+             */
+            requester_office: "US" | "India";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "open" | "accepted" | "completed" | "declined";
+        };
         /** ComponentHealth */
         ComponentHealth: {
             /** Detail */
@@ -323,6 +402,23 @@ export interface components {
             status: "ok" | "degraded";
             volume: components["schemas"]["ComponentHealth"];
             warehouse: components["schemas"]["ComponentHealth"];
+        };
+        /** DemandSupplyList */
+        DemandSupplyList: {
+            /** Items */
+            items: components["schemas"]["DemandSupplyRead"][];
+        };
+        /**
+         * DemandSupplyRead
+         * @description Requests for a skill (demand) against consultants with proficiency >= 3 (supply).
+         */
+        DemandSupplyRead: {
+            /** Request Count */
+            request_count: number;
+            /** Skill */
+            skill: string;
+            /** Supply Count */
+            supply_count: number;
         };
         /**
          * ErrorRead
@@ -463,6 +559,28 @@ export interface components {
             /** Items */
             items: components["schemas"]["RoadmapItemRead"][];
         };
+        /** SkillCoverageList */
+        SkillCoverageList: {
+            /** Items */
+            items: components["schemas"]["SkillCoverageRead"][];
+        };
+        /**
+         * SkillCoverageRead
+         * @description Consultants holding a skill in one office (location = office).
+         */
+        SkillCoverageRead: {
+            /** Avg Proficiency */
+            avg_proficiency: number;
+            /** Consultant Count */
+            consultant_count: number;
+            /**
+             * Office
+             * @enum {string}
+             */
+            office: "US" | "India";
+            /** Skill */
+            skill: string;
+        };
         /** SkillPage */
         SkillPage: {
             /** Items */
@@ -521,6 +639,93 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    collab_flow_api_analytics_collab_flow_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollabFlowList"];
+                };
+            };
+            /** @description Warehouse unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorRead"];
+                };
+            };
+        };
+    };
+    demand_supply_api_analytics_demand_supply_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemandSupplyList"];
+                };
+            };
+            /** @description Warehouse unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorRead"];
+                };
+            };
+        };
+    };
+    skill_coverage_api_analytics_skill_coverage_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SkillCoverageList"];
+                };
+            };
+            /** @description Warehouse unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorRead"];
+                };
+            };
+        };
+    };
     list_consultants_api_consultants_get: {
         parameters: {
             query?: {

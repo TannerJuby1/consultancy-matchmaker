@@ -38,7 +38,7 @@ Marks: ☐ not planned yet · 📝 step plan approved (ready to build) · ✅ do
 6. ✅ **Tier 2: extracts + Lakeflow pipeline**  (requirements: R8)
    - Change: renderer writes four messy extracts (HR, project/PSA, skills survey, requests) to a UC Volume; bundle-managed Lakeflow SQL pipeline (bronze, silver with expectations and `silver_rejects`, gold x3); grants.
    - Verify: pipeline run succeeds from the bundle; test proves silver equals canonical; reject and expectation counts visible; gold tables queryable in the warehouse.
-7. ☐ **Tier 2: analytics API + page; Tier 3 if time**  (requirements: R9, R10)
+7. ✅ **Tier 2: analytics API + page; Tier 3 if time**  (requirements: R9, R10)
    - Change: warehouse query layer (fake at the boundary in tests), three `/analytics/*` endpoints, Analytics page with three charts, redeploy. Tier 3 (utilization, time-zone overlap) only if ahead of the Wed cutoff; otherwise recorded as next steps.
    - Verify: tests; regenerate types; smoke script extended to analytics and passes on deploy.
 8. ☐ **Presentation deck**  (requirements: R11)  [mechanical]

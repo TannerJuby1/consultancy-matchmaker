@@ -1,7 +1,10 @@
 import { act, screen, within } from '@testing-library/react'
 import { baseRoutes, jsonResponse, me, page, renderApp, stubApi } from './test-utils'
 
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.useRealTimers()
+})
 
 test('header shows the caller from /api/me and labels the dev user', async () => {
   stubApi({ ...baseRoutes, '/api/consultants': () => jsonResponse(page([])) })
@@ -32,16 +35,22 @@ test('Roadmap panel lists the planned items with disabled, labelled write button
   expect(within(panel).getByText('Keep proficiency current.')).toBeInTheDocument()
 })
 
-test('header shows a waking-up state when /api/me answers 503', async () => {
+test('header shows a waking-up state while /api/me 503s are retried, then user unavailable', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
   stubApi({
     ...baseRoutes,
     '/api/me': () => jsonResponse({ detail: 'Database unavailable' }, 503),
     '/api/requests': () => jsonResponse(page([])),
   })
-  renderApp('/requests')
+  renderApp('/requests', { productionRetries: true })
   const header = await screen.findByRole('banner')
   expect(await within(header).findByText(/waking up/i)).toBeInTheDocument()
   expect(within(header).queryByText(/User unavailable/)).toBeNull()
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(10_000)
+  })
+  expect(within(header).getByText(/User unavailable/)).toBeInTheDocument()
+  expect(within(header).queryByText(/waking up/i)).toBeNull()
 })
 
 test('header shows user unavailable on a plain error', async () => {

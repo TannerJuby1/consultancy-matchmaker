@@ -89,3 +89,67 @@ test('Try again after an error shows loading, then the warming message after ~4s
   })
   expect(screen.getByText(/warming up/i)).toBeInTheDocument()
 })
+
+describe('a 503 that keeps coming back', () => {
+  function flakyRoadmap(failures: { left: number }) {
+    return stubApi({
+      '/api/roadmap': () =>
+        failures.left > 0
+          ? (failures.left--, jsonResponse({ detail: 'Warehouse unavailable' }, 503))
+          : jsonResponse(roadmap),
+    })
+  }
+
+  test('says warming while retries run, then unavailable with a Try again that recovers', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const failures = { left: 1000 }
+    const { fetchMock } = flakyRoadmap(failures)
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+    render(
+      <QueryClientProvider client={createQueryClient()}>
+        <Harness />
+      </QueryClientProvider>,
+    )
+
+    // First failure, retries still ahead: warming, no error button yet.
+    expect(await screen.findByText(/warming up/i)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull()
+
+    // Retries (1s + 2s + 4s backoff) run out: 1 try + 3 retries, then a terminal message.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10_000)
+    })
+    expect(fetchMock).toHaveBeenCalledTimes(4)
+    expect(screen.getByRole('alert')).toHaveTextContent('The service is unavailable right now.')
+    expect(screen.queryByText(/warming up/i)).toBeNull()
+
+    // Still down: Try again retries (warming again), and ends unavailable again.
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(await screen.findByText(/warming up/i)).toBeInTheDocument()
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10_000)
+    })
+    expect(screen.getByRole('alert')).toHaveTextContent('The service is unavailable right now.')
+
+    // The service comes back: one click shows the data.
+    failures.left = 0
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(await screen.findByText('Request an expert session')).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  test('with no retries left the first 503 is already the unavailable message', async () => {
+    flakyRoadmap({ left: 1 })
+    const user = userEvent.setup()
+    render(
+      <QueryClientProvider client={createQueryClient({ retry: false })}>
+        <Harness />
+      </QueryClientProvider>,
+    )
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'The service is unavailable right now.',
+    )
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(await screen.findByText('Request an expert session')).toBeInTheDocument()
+  })
+})

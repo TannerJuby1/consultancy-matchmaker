@@ -11,14 +11,15 @@ from starlette.responses import Response
 from starlette.types import Scope
 
 from app.deep_health import router as deep_health_router
-from app.routers import consultants, me, projects, requests, roadmap, skills
+from app.routers import analytics, consultants, me, projects, requests, roadmap, skills
 from app.schemas import ErrorRead, Health
+from app.warehouse import WarehouseUnavailable
 
 logger = logging.getLogger(__name__)
 
 api = APIRouter(prefix="/api")
 api.include_router(deep_health_router)
-for module in (me, consultants, skills, projects, requests, roadmap):
+for module in (me, consultants, skills, projects, requests, roadmap, analytics):
     api.include_router(module.router)
 
 
@@ -62,6 +63,11 @@ async def database_unavailable(_request: Request, exc: Exception) -> JSONRespons
     return JSONResponse({"detail": "Database unavailable"}, status_code=503)
 
 
+async def warehouse_unavailable(_request: Request, exc: Exception) -> JSONResponse:
+    # The layer already logged the class name; the body never carries driver text.
+    return JSONResponse({"detail": "Warehouse unavailable"}, status_code=503)
+
+
 class SpaStaticFiles(StaticFiles):
     """Static files plus the single-page-app fallback.
 
@@ -87,6 +93,7 @@ def create_app(static_dir: Path | None = None) -> FastAPI:
     )
     for exc in DB_UNAVAILABLE:
         created.add_exception_handler(exc, database_unavailable)
+    created.add_exception_handler(WarehouseUnavailable, warehouse_unavailable)
     created.include_router(api)
     if static_dir is not None:
         created.mount("/", SpaStaticFiles(directory=static_dir, html=True), name="frontend")

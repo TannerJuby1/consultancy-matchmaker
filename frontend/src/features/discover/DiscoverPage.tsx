@@ -15,7 +15,7 @@ import {
   parseProficiency,
   withParam,
 } from '../../lib/searchParams'
-import { errorMessage, isWarmingError, useApiQuery, type ApiQuery } from '../../lib/useApiQuery'
+import { errorMessage, useApiQuery, type ApiQuery } from '../../lib/useApiQuery'
 
 // Small status line beside the skill dropdown; never blocks the consultant results.
 function SkillsStatus({ query }: { query: ApiQuery<SkillPage> }) {
@@ -24,9 +24,8 @@ function SkillsStatus({ query }: { query: ApiQuery<SkillPage> }) {
     return <RefreshFailed query={query} />
   }
   if (query.isError && !query.isFetching) {
-    return isWarmingError(query.error) ? (
-      <span className="meta">Skills are waking up, try again in a moment.</span>
-    ) : (
+    // A 503 here already survived the automatic retries, so it is reported as an error too.
+    return (
       <span className="meta" role="alert">
         Skills unavailable: {errorMessage(query.error)}
       </span>

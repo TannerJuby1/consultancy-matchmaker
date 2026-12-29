@@ -14,16 +14,23 @@ type Props<T> = {
 export const WARMING_TEXT =
   'The database is warming up (it sleeps when idle). This can take a few seconds, hang on.'
 
+export const UNAVAILABLE_TEXT = 'The service is unavailable right now.'
+
 function Notice({ query, stale }: { query: ApiQuery<unknown>; stale?: boolean }) {
   const retry = (
     <button type="button" onClick={() => void query.refetch()}>
       Try again
     </button>
   )
+  // A 503 that reaches here has already been retried automatically (and `warming` told the user
+  // so meanwhile): it is the final answer, so say the service is down instead of "warming up".
   if (isWarmingError(query.error)) {
     return (
-      <div className="notice warming" role="status">
-        <p>{WARMING_TEXT}</p>
+      <div className="notice error" role="alert">
+        <p>
+          {UNAVAILABLE_TEXT}
+          {stale ? ' The results below may be out of date.' : ''}
+        </p>
         {retry}
       </div>
     )

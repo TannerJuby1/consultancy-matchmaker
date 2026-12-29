@@ -7,7 +7,7 @@ everywhere. Datetimes are always timezone-aware UTC (SQLite, used in tests, drop
 from datetime import UTC, date, datetime
 from typing import Annotated, Literal
 
-from pydantic import AfterValidator, BaseModel
+from pydantic import AfterValidator, BaseModel, Field
 
 # Mirrors models.OFFICES / REQUEST_KINDS / REQUEST_STATUSES; Literal types make the generated
 # TypeScript a union instead of `string`. Query values outside these are rejected with 422.
@@ -172,3 +172,51 @@ class RoadmapItemRead(BaseModel):
 
 class RoadmapRead(BaseModel):
     items: list[RoadmapItemRead]
+
+
+# --- analytics (gold tables read through the SQL warehouse) ---
+
+
+# Gold values are validated on the way out too: a warehouse row that breaks these bounds is a
+# data problem, reported as 503 rather than served to the charts.
+SkillName = Annotated[str, Field(min_length=1, max_length=200)]
+Count = Annotated[int, Field(ge=0)]
+Proficiency = Annotated[float, Field(ge=0, le=5, allow_inf_nan=False)]
+
+
+class SkillCoverageRead(BaseModel):
+    """Consultants holding a skill in one office (location = office)."""
+
+    skill: SkillName
+    office: Office
+    consultant_count: Count
+    avg_proficiency: Proficiency
+
+
+class SkillCoverageList(BaseModel):
+    items: list[SkillCoverageRead]
+
+
+class DemandSupplyRead(BaseModel):
+    """Requests for a skill (demand) against consultants with proficiency >= 3 (supply)."""
+
+    skill: SkillName
+    request_count: Count
+    supply_count: Count
+
+
+class DemandSupplyList(BaseModel):
+    items: list[DemandSupplyRead]
+
+
+class CollabFlowRead(BaseModel):
+    """Requests from a requester's office to an expert's office, by status."""
+
+    requester_office: Office
+    expert_office: Office
+    status: RequestStatus
+    request_count: Count
+
+
+class CollabFlowList(BaseModel):
+    items: list[CollabFlowRead]

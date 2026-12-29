@@ -1,5 +1,6 @@
 import { Route, Routes } from 'react-router'
 import { Layout } from './components/Layout'
+import { AnalyticsPage } from './features/analytics/AnalyticsPage'
 import { ConsultantPage } from './features/consultant/ConsultantPage'
 import { DiscoverPage } from './features/discover/DiscoverPage'
 import { ProjectDetailPage } from './features/projects/ProjectDetailPage'
@@ -16,6 +17,7 @@ export default function App() {
         <Route path="projects" element={<ProjectsPage />} />
         <Route path="projects/:id" element={<ProjectDetailPage />} />
         <Route path="requests" element={<RequestsPage />} />
+        <Route path="analytics" element={<AnalyticsPage />} />
         <Route path="*" element={<p className="notice error">Page not found.</p>} />
       </Route>
     </Routes>

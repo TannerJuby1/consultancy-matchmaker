@@ -53,6 +53,31 @@ def green_routes():
             {"items": [{"id": 1, "status": "open"}], "total": 1},
         ),
         ("GET", "/api/roadmap"): (200, JSON_CT, {"items": [{"id": "a"}]}),
+        ("GET", "/api/analytics/skill-coverage"): (
+            200,
+            JSON_CT,
+            {"items": [{"skill": "Spark", "office": "US", "consultant_count": 4}]},
+        ),
+        ("GET", "/api/analytics/demand-supply"): (
+            200,
+            JSON_CT,
+            {
+                "items": [
+                    {"skill": "Spark", "request_count": 70, "supply_count": 3},
+                    {"skill": "SQL", "request_count": 50, "supply_count": 9},
+                ]
+            },
+        ),
+        ("GET", "/api/analytics/collab-flow"): (
+            200,
+            JSON_CT,
+            {
+                "items": [
+                    {"requester_office": "US", "expert_office": "India", "request_count": 100},
+                    {"requester_office": "India", "expert_office": "US", "request_count": 20},
+                ]
+            },
+        ),
         ("POST", "/api/consultants"): (405, JSON_CT, {"detail": "Method Not Allowed"}),
         ("GET", "/api/me"): (
             200,
@@ -121,6 +146,48 @@ FAILURES = {
         (200, JSON_CT, {"items": [_consultant(1, [_skill("Delta Lake", 5)])], "total": 40}),
         "min_proficiency=4",
         "200",
+    ),
+    "coverage empty": (
+        ("GET", "/api/analytics/skill-coverage"),
+        (200, JSON_CT, {"items": []}),
+        "/api/analytics/skill-coverage",
+        "200",
+    ),
+    "coverage rows lack consultant_count": (
+        ("GET", "/api/analytics/skill-coverage"),
+        (200, JSON_CT, {"items": [{"skill": "Spark", "office": "US"}]}),
+        "/api/analytics/skill-coverage",
+        "consultant_count",
+    ),
+    "coverage warehouse down": (
+        ("GET", "/api/analytics/skill-coverage"),
+        (503, JSON_CT, {"detail": "Warehouse unavailable"}),
+        "/api/analytics/skill-coverage",
+        "503",
+    ),
+    "demand empty": (
+        ("GET", "/api/analytics/demand-supply"),
+        (200, JSON_CT, {"items": []}),
+        "/api/analytics/demand-supply",
+        "200",
+    ),
+    "demand does not sum to 120": (
+        ("GET", "/api/analytics/demand-supply"),
+        (200, JSON_CT, {"items": [{"skill": "Spark", "request_count": 119, "supply_count": 3}]}),
+        "/api/analytics/demand-supply",
+        "119",
+    ),
+    "flow empty": (
+        ("GET", "/api/analytics/collab-flow"),
+        (200, JSON_CT, {"items": []}),
+        "/api/analytics/collab-flow",
+        "200",
+    ),
+    "flow does not sum to 120": (
+        ("GET", "/api/analytics/collab-flow"),
+        (200, JSON_CT, {"items": [{"request_count": 121}]}),
+        "/api/analytics/collab-flow",
+        "121",
     ),
     "post not 405": (("POST", "/api/consultants"), (201, JSON_CT, {}), "POST", "201"),
     "is_dev true": (

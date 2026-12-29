@@ -63,6 +63,66 @@
         "title": "ClientRef",
         "type": "object"
       },
+      "CollabFlowList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CollabFlowRead"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "CollabFlowList",
+        "type": "object"
+      },
+      "CollabFlowRead": {
+        "description": "Requests from a requester's office to an expert's office, by status.",
+        "properties": {
+          "expert_office": {
+            "enum": [
+              "US",
+              "India"
+            ],
+            "title": "Expert Office",
+            "type": "string"
+          },
+          "request_count": {
+            "minimum": 0.0,
+            "title": "Request Count",
+            "type": "integer"
+          },
+          "requester_office": {
+            "enum": [
+              "US",
+              "India"
+            ],
+            "title": "Requester Office",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "accepted",
+              "completed",
+              "declined"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "requester_office",
+          "expert_office",
+          "status",
+          "request_count"
+        ],
+        "title": "CollabFlowRead",
+        "type": "object"
+      },
       "ComponentHealth": {
         "properties": {
           "detail": {
@@ -339,6 +399,50 @@
           "volume"
         ],
         "title": "DeepHealth",
+        "type": "object"
+      },
+      "DemandSupplyList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DemandSupplyRead"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "DemandSupplyList",
+        "type": "object"
+      },
+      "DemandSupplyRead": {
+        "description": "Requests for a skill (demand) against consultants with proficiency >= 3 (supply).",
+        "properties": {
+          "request_count": {
+            "minimum": 0.0,
+            "title": "Request Count",
+            "type": "integer"
+          },
+          "skill": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Skill",
+            "type": "string"
+          },
+          "supply_count": {
+            "minimum": 0.0,
+            "title": "Supply Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "skill",
+          "request_count",
+          "supply_count"
+        ],
+        "title": "DemandSupplyRead",
         "type": "object"
       },
       "ErrorRead": {
@@ -673,6 +777,60 @@
         "title": "RoadmapRead",
         "type": "object"
       },
+      "SkillCoverageList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SkillCoverageRead"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "SkillCoverageList",
+        "type": "object"
+      },
+      "SkillCoverageRead": {
+        "description": "Consultants holding a skill in one office (location = office).",
+        "properties": {
+          "avg_proficiency": {
+            "maximum": 5.0,
+            "minimum": 0.0,
+            "title": "Avg Proficiency",
+            "type": "number"
+          },
+          "consultant_count": {
+            "minimum": 0.0,
+            "title": "Consultant Count",
+            "type": "integer"
+          },
+          "office": {
+            "enum": [
+              "US",
+              "India"
+            ],
+            "title": "Office",
+            "type": "string"
+          },
+          "skill": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Skill",
+            "type": "string"
+          }
+        },
+        "required": [
+          "skill",
+          "office",
+          "consultant_count",
+          "avg_proficiency"
+        ],
+        "title": "SkillCoverageRead",
+        "type": "object"
+      },
       "SkillPage": {
         "properties": {
           "items": {
@@ -823,6 +981,99 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/analytics/collab-flow": {
+      "get": {
+        "operationId": "collab_flow_api_analytics_collab_flow_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollabFlowList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRead"
+                }
+              }
+            },
+            "description": "Warehouse unavailable"
+          }
+        },
+        "summary": "Requests from requester office to expert office, by status",
+        "tags": [
+          "analytics"
+        ]
+      }
+    },
+    "/api/analytics/demand-supply": {
+      "get": {
+        "operationId": "demand_supply_api_analytics_demand_supply_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DemandSupplyList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRead"
+                }
+              }
+            },
+            "description": "Warehouse unavailable"
+          }
+        },
+        "summary": "Requests (demand) versus consultants at proficiency >= 3 (supply), per skill",
+        "tags": [
+          "analytics"
+        ]
+      }
+    },
+    "/api/analytics/skill-coverage": {
+      "get": {
+        "operationId": "skill_coverage_api_analytics_skill_coverage_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SkillCoverageList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRead"
+                }
+              }
+            },
+            "description": "Warehouse unavailable"
+          }
+        },
+        "summary": "Consultants per skill and office",
+        "tags": [
+          "analytics"
+        ]
+      }
+    },
     "/api/consultants": {
       "get": {
         "description": "Filters combine with AND. `skill` is a case-insensitive exact skill name; `min_proficiency` applies to that skill when given, otherwise to any of the consultant's skills. `location` is the office. `available=true` means no assignment covers today with allocation >= 100%. `q` is a case-insensitive substring of the consultant's name or of one of their skill names.",

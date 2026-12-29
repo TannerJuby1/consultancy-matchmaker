@@ -70,6 +70,9 @@ export function useApiQuery<T>(key: readonly unknown[], call: () => Promise<Clie
   const slow = fetching && slowToken === token
 
   // While TanStack retries a 503 the query is still "pending" with the failure in failureReason.
-  const warming = slow || isWarmingError(query.error) || isWarmingError(query.failureReason)
+  // Only while a request is in flight: once retries are exhausted the 503 is final, and showing
+  // "warming up" forever would hide that the service is down (QueryState shows "unavailable").
+  const warming =
+    fetching && (slow || isWarmingError(query.error) || isWarmingError(query.failureReason))
   return { ...query, warming }
 }
