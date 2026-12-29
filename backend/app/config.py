@@ -12,6 +12,7 @@ class Settings(BaseSettings):
     pgendpoint: str = ""  # projects/<p>/branches/<b>/endpoints/<e>, used to mint the OAuth token
     warehouse_id: str = ""  # from the sql_warehouse app resource
     volume_full_name: str = ""  # catalog.schema.volume, from the uc_securable app resource
+    app_role: str = ""  # Postgres role of the deployed app (its client id); seed grants it SELECT
     database_url: str = ""  # optional override, e.g. sqlite+aiosqlite:///:memory: in tests
 
 

@@ -23,7 +23,7 @@ Marks: ☐ not planned yet · 📝 step plan approved (ready to build) · ✅ do
 1. ✅ **Workspace + permissions spike**  (requirements: R4, R7)
    - Change: hand-done setup (Free Edition signup, install CLI, `databricks auth login`, create Lakebase project; I guide each action). Fill bundle variables; reference the existing warehouse by name; deploy a throwaway app version that proves: app identity reads a Lakebase table, queries the warehouse, pipeline can read a Volume, local dev reaches Lakebase.
    - Verify: `databricks current-user me`; `bundle validate -t dev` and `deploy` output; spike results written to session log (fall back to local Postgres if local Lakebase fails).
-2. ☐ **Data model, canonical generator, Lakebase seed**  (requirements: R1, R2)
+2. ✅ **Data model, canonical generator, Lakebase seed**  (requirements: R1, R2)
    - Change: 7 SQLAlchemy models in schema `matchmaker`; deterministic generator (~60 consultants, ~15 clients, ~40 projects, ~120 requests); `make seed` (manual, idempotent); Lakebase connect hook with token refresh.
    - Verify: tests (generator deterministic, constraints hold, seed idempotent); `make seed` against Lakebase shows expected row counts.
 3. ☐ **Read API + typed contract**  (requirements: R1–R5)
