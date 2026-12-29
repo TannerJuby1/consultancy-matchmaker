@@ -19,7 +19,8 @@ A read-only Skill & Knowledge Matchmaker on Databricks Free Edition: Lakebase-ba
 - I (the developer) can explain every layer; each step ends with a short "explain it" note in the session log.
 
 ## Steps
-1. ☐ **Workspace + permissions spike**  (requirements: R4, R7)
+Marks: ☐ not planned yet · 📝 step plan approved (ready to build) · ✅ done (committed)
+1. 📝 **Workspace + permissions spike**  (requirements: R4, R7)
    - Change: hand-done setup (Free Edition signup, install CLI, `databricks auth login`, create Lakebase project; I guide each action). Fill bundle variables; reference the existing warehouse by name; deploy a throwaway app version that proves: app identity reads a Lakebase table, queries the warehouse, pipeline can read a Volume, local dev reaches Lakebase.
    - Verify: `databricks current-user me`; `bundle validate -t dev` and `deploy` output; spike results written to session log (fall back to local Postgres if local Lakebase fails).
 2. ☐ **Data model, canonical generator, Lakebase seed**  (requirements: R1, R2)
@@ -46,5 +47,11 @@ A read-only Skill & Knowledge Matchmaker on Databricks Free Edition: Lakebase-ba
 
 ## Session log
 - 2026-12-28: planning only. Decisions: regions replaced by departmental split after checking Koantek's site (two offices); tiers and Wed deck cutoff added after spec critic review.
+
+- 2026-12-28 (handoff): planning complete and committed. Step plans written for all 8; only Step 1 approved (📝). Workflow tweaks made in this project and in the basic-sdlc template: `/sdlc-implement-step` asks to plan or skip when no step plan exists; step marks ☐/📝/✅ kept in sync with each step file's `Status:`.
+  - Start tomorrow with `/sdlc-implement-step 1` (fresh session is fine; `AGENTS.md` Status has the context). First real test of the mark flow: after approval/commit check that `/sdlc-status` reports no mark mismatch.
+  - Before starting: have an email for Free Edition signup (Google/Microsoft sign-in works); Homebrew is present. CLI not installed; no workspace yet.
+  - After the spike, re-check Steps 2-8 against its findings (local Lakebase access, bearer-token smoke test, warehouse and Volume grants) and amend them in this log.
+  - Open item: tell the developer the Wednesday-midday deck cutoff when Tier 1 is not yet deployed by Tuesday night.
 
 Approved: 2026-12-28
