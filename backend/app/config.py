@@ -13,6 +13,7 @@ class Settings(BaseSettings):
     warehouse_id: str = ""  # from the sql_warehouse app resource
     volume_full_name: str = ""  # catalog.schema.volume, from the uc_securable app resource
     app_role: str = ""  # Postgres role of the deployed app (its client id); seed grants it SELECT
+    databricks_app_name: str = ""  # set by Databricks Apps when deployed; empty locally/tests
     database_url: str = ""  # optional override, e.g. sqlite+aiosqlite:///:memory: in tests
 
 

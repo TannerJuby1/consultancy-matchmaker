@@ -13,6 +13,7 @@ import ssl
 from functools import lru_cache
 
 import asyncpg
+from databricks.sdk.errors import DatabricksError
 from sqlalchemy import event
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
@@ -24,11 +25,25 @@ CONNECT_ATTEMPTS = 4
 CONNECT_RETRY_SECONDS = 3.0
 
 
+async def _mint_password() -> str:
+    """A local PGPASSWORD, or a fresh OAuth token.
+
+    Databricks SDK errors (token endpoint down, deadline exceeded, ...) are mapped here, at the
+    database boundary, to a plain ConnectionError: the SDK message is dropped (`from None`)
+    because it may echo hosts or credentials, and the API turns ConnectionError into a 503.
+    """
+    if settings.pgpassword:
+        return settings.pgpassword
+    try:
+        return await asyncio.to_thread(deep_health._lakebase_token)
+    except DatabricksError:
+        raise ConnectionError("database credential unavailable") from None
+
+
 async def _connect_lakebase() -> asyncpg.Connection:
     for attempt in range(1, CONNECT_ATTEMPTS + 1):
         try:
-            # Local dev may set PGPASSWORD; otherwise mint a short-lived OAuth token.
-            password = settings.pgpassword or await asyncio.to_thread(deep_health._lakebase_token)
+            password = await _mint_password()
             return await asyncpg.connect(
                 host=settings.pghost,
                 port=settings.pgport,

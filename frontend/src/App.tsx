@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
+import { api } from './api/client'
 
 export default function App() {
   const [status, setStatus] = useState('checking...')
 
   useEffect(() => {
-    fetch('/api/health')
-      .then((r) => r.json())
-      .then((d: { status: string }) => setStatus(d.status))
+    api
+      .GET('/api/health')
+      .then(({ data }) => setStatus(data ? data.status : 'unreachable'))
       .catch(() => setStatus('unreachable'))
   }, [])
 

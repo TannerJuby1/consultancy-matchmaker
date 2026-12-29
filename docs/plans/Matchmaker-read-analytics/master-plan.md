@@ -26,7 +26,7 @@ Marks: ☐ not planned yet · 📝 step plan approved (ready to build) · ✅ do
 2. ✅ **Data model, canonical generator, Lakebase seed**  (requirements: R1, R2)
    - Change: 7 SQLAlchemy models in schema `matchmaker`; deterministic generator (~60 consultants, ~15 clients, ~40 projects, ~120 requests); `make seed` (manual, idempotent); Lakebase connect hook with token refresh.
    - Verify: tests (generator deterministic, constraints hold, seed idempotent); `make seed` against Lakebase shows expected row counts.
-3. ☐ **Read API + typed contract**  (requirements: R1–R5)
+3. ✅ **Read API + typed contract**  (requirements: R1–R5)
    - Change: GET routers (`/health /me /consultants /consultants/{id} /skills /projects /requests /roadmap`), `current_user` dependency, 405 on writes, OpenAPI export, generated TS types and typed client.
    - Verify: `uv run pytest -q` (real app on SQLite, status codes and full bodies); `uv run ruff check .`; `npm run gen:api && npm run typecheck`.
 4. ☐ **Tier 1 UI**  (requirements: R1, R2, R3, R6)

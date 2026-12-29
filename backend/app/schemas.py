@@ -1,0 +1,174 @@
+"""Response models (the API contract). Routes never return ORM objects, only these.
+
+Every list endpoint returns `{items, total, limit, offset}` so the UI pages the same way
+everywhere. Datetimes are always timezone-aware UTC (SQLite, used in tests, drops the zone).
+"""
+
+from datetime import UTC, date, datetime
+from typing import Annotated, Literal
+
+from pydantic import AfterValidator, BaseModel
+
+# Mirrors models.OFFICES / REQUEST_KINDS / REQUEST_STATUSES; Literal types make the generated
+# TypeScript a union instead of `string`. Query values outside these are rejected with 422.
+Office = Literal["US", "India"]
+RequestKind = Literal["session", "review"]
+RequestStatus = Literal["open", "accepted", "completed", "declined"]
+
+
+def _as_utc(value: datetime) -> datetime:
+    return value if value.tzinfo else value.replace(tzinfo=UTC)
+
+
+UtcDatetime = Annotated[datetime, AfterValidator(_as_utc)]
+
+
+class Health(BaseModel):
+    status: Literal["ok"]
+
+
+class ErrorRead(BaseModel):
+    """Body of an expected error, e.g. 404 `{"detail": "Consultant not found"}`."""
+
+    detail: str
+
+
+class UserRead(BaseModel):
+    email: str | None
+    name: str
+    is_dev: bool  # True only for the local fallback user
+
+
+class ClientRef(BaseModel):
+    id: int
+    name: str
+
+
+class ProjectRef(BaseModel):
+    id: int
+    name: str
+
+
+class SkillRef(BaseModel):
+    id: int
+    name: str
+
+
+class ConsultantRef(BaseModel):
+    id: int
+    name: str
+
+
+class SkillRead(BaseModel):
+    id: int
+    name: str
+    consultant_count: int
+
+
+class SkillPage(BaseModel):
+    items: list[SkillRead]
+    total: int
+    limit: int
+    offset: int
+
+
+class ConsultantSkillRead(BaseModel):
+    skill_id: int
+    name: str
+    proficiency: int
+    years_experience: int
+
+
+class RequestRead(BaseModel):
+    id: int
+    kind: RequestKind
+    status: RequestStatus
+    created_at: UtcDatetime
+    responded_at: UtcDatetime | None
+    skill: SkillRef
+    requester: ConsultantRef
+    expert: ConsultantRef
+
+
+class RequestPage(BaseModel):
+    items: list[RequestRead]
+    total: int
+    limit: int
+    offset: int
+
+
+class AssignmentRead(BaseModel):
+    """One of a consultant's assignments (names the project and its client)."""
+
+    id: int
+    role: str
+    start_date: date
+    end_date: date
+    allocation_pct: int
+    project: ProjectRef
+    client: ClientRef
+
+
+class ConsultantRead(BaseModel):
+    id: int
+    name: str
+    email: str
+    office: Office
+    timezone: str
+    work_start_hour: int
+    work_end_hour: int
+    available: bool  # no assignment covering today at >= 100% allocation
+    skills: list[ConsultantSkillRead]
+
+
+class ConsultantDetailRead(ConsultantRead):
+    assignments: list[AssignmentRead]
+    requests_made: list[RequestRead]
+    requests_received: list[RequestRead]
+
+
+class ConsultantPage(BaseModel):
+    items: list[ConsultantRead]
+    total: int
+    limit: int
+    offset: int
+
+
+class ProjectRead(BaseModel):
+    id: int
+    name: str
+    client: ClientRef
+    team_size: int
+
+
+class ProjectAssignmentRead(BaseModel):
+    """One team member on a project."""
+
+    id: int
+    role: str
+    start_date: date
+    end_date: date
+    allocation_pct: int
+    consultant: ConsultantRef
+
+
+class ProjectDetailRead(ProjectRead):
+    assignments: list[ProjectAssignmentRead]
+
+
+class ProjectPage(BaseModel):
+    items: list[ProjectRead]
+    total: int
+    limit: int
+    offset: int
+
+
+class RoadmapItemRead(BaseModel):
+    id: str
+    title: str
+    description: str
+    status: Literal["planned"]
+
+
+class RoadmapRead(BaseModel):
+    items: list[RoadmapItemRead]
