@@ -25,4 +25,16 @@ make smoke     # calls the deployed app and fails loudly (URL and HTTP status) o
 - Free Edition stops apps after about 24 hours. Before a demo, restart with `databricks bundle run matchmaker -t dev`, then run `make smoke`.
 - The first request after idle can be slow while the warehouse and Lakebase wake up.
 
+## Tier 2: messy extracts and the Lakeflow pipeline
+Four deliberately messy departmental files (HR roster, project/PSA, skills survey, request log) are rendered from the same canonical data that seeds Lakebase; a Lakeflow SQL pipeline in `pipelines/matchmaker/` turns them into bronze, silver and gold tables.
+```bash
+make extracts          # write build/extracts/ (deterministic; prints the expected reject/duplicate counts)
+make deploy            # creates the schema, Volume and pipeline
+make upload-extracts   # manual: copies the files into the Volume (path from the bundle; or VOLUME_PATH=/Volumes/<catalog>/<schema>/<volume>)
+make pipeline          # = databricks bundle run matchmaker_pipeline -t dev --profile koantek
+make verify-silver     # silver equals the canonical dataset? (= cd backend && uv run python ../scripts/verify_silver.py)
+```
+The make targets read the profile from `backend/.env`. Standalone, pass it yourself: `databricks bundle run matchmaker_pipeline -t dev --profile koantek`; `scripts/bundle_info.py` and `verify_silver.py` use `DATABRICKS_CONFIG_PROFILE`, else `backend/.env`, else `koantek`.
+If you re-upload changed files, run the pipeline with `--full-refresh-all` (`databricks bundle run matchmaker_pipeline -t dev --profile koantek --full-refresh-all`) (Auto Loader does not re-read overwritten files).
+
 See `AGENTS.md` for layout and rules, `docs/brief.md` for the assignment.

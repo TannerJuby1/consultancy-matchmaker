@@ -36,6 +36,26 @@ resources:
       catalog_name: ${var.catalog}
       name: ${var.schema}
       comment: Matchmaker raw extracts and medallion tables
+      # The app reads the gold tables through the warehouse as its own service principal.
+      grants:
+        - principal: ${resources.apps.matchmaker.service_principal_client_id}
+          privileges:
+            - USE_SCHEMA
+            - SELECT
+
+  pipelines:
+    matchmaker_pipeline:
+      name: matchmaker-pipeline
+      serverless: true
+      catalog: ${var.catalog}
+      schema: ${resources.schemas.matchmaker_schema.name}
+      libraries:
+        - glob:
+            include: ./pipelines/matchmaker/**
+      configuration:
+        # Where the extracts are uploaded (`make upload-extracts`); read by bronze.sql.
+        raw_volume_path: /Volumes/${var.catalog}/${resources.schemas.matchmaker_schema.name}/${resources.volumes.raw_extracts.name}
+        spark.sql.session.timeZone: UTC   # the request log's US-format timestamps are UTC
 
   volumes:
     raw_extracts:

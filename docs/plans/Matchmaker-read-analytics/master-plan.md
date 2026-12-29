@@ -35,7 +35,7 @@ Marks: ☐ not planned yet · 📝 step plan approved (ready to build) · ✅ do
 5. ✅ **Deploy Tier 1 + smoke script (GATE)**  (requirements: R7)
    - Change: finish bundle (app resources, env, sync of `backend/static`), `make deploy`, post-deploy smoke script hitting the deployed endpoints.
    - Verify: real CLI output for validate/deploy/run; smoke script passes against the deployed URL; app opens from Compute > Apps. Tier 2 starts only after this.
-6. ☐ **Tier 2: extracts + Lakeflow pipeline**  (requirements: R8)
+6. ✅ **Tier 2: extracts + Lakeflow pipeline**  (requirements: R8)
    - Change: renderer writes four messy extracts (HR, project/PSA, skills survey, requests) to a UC Volume; bundle-managed Lakeflow SQL pipeline (bronze, silver with expectations and `silver_rejects`, gold x3); grants.
    - Verify: pipeline run succeeds from the bundle; test proves silver equals canonical; reject and expectation counts visible; gold tables queryable in the warehouse.
 7. ☐ **Tier 2: analytics API + page; Tier 3 if time**  (requirements: R9, R10)
