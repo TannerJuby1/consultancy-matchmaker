@@ -20,7 +20,7 @@ A read-only Skill & Knowledge Matchmaker on Databricks Free Edition: Lakebase-ba
 
 ## Steps
 Marks: ☐ not planned yet · 📝 step plan approved (ready to build) · ✅ done (committed)
-1. 📝 **Workspace + permissions spike**  (requirements: R4, R7)
+1. ✅ **Workspace + permissions spike**  (requirements: R4, R7)
    - Change: hand-done setup (Free Edition signup, install CLI, `databricks auth login`, create Lakebase project; I guide each action). Fill bundle variables; reference the existing warehouse by name; deploy a throwaway app version that proves: app identity reads a Lakebase table, queries the warehouse, pipeline can read a Volume, local dev reaches Lakebase.
    - Verify: `databricks current-user me`; `bundle validate -t dev` and `deploy` output; spike results written to session log (fall back to local Postgres if local Lakebase fails).
 2. ☐ **Data model, canonical generator, Lakebase seed**  (requirements: R1, R2)

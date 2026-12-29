@@ -8,16 +8,43 @@ sync:
     - backend/static/**
 
 variables:
-  # Lakebase Autoscaling resource paths. Fill in after creating the project in the workspace
+  # Lakebase Autoscaling resource paths for the one project created in the workspace
   # (Compute > Lakebase). Look them up with `databricks postgres list-projects` etc.
   lakebase_branch:
     description: projects/<project-id>/branches/<branch-id>
-    default: ""
+    default: projects/matchmaker/branches/production
   lakebase_database:
     description: projects/<project-id>/branches/<branch-id>/databases/<db-id>
-    default: ""
+    default: projects/matchmaker/branches/production/databases/databricks-postgres
+  warehouse_name:
+    description: Existing SQL warehouse (Free Edition ships one); looked up to an id at deploy time
+    default: Serverless Starter Warehouse
+  warehouse_id:
+    description: Resolved from warehouse_name
+    lookup:
+      warehouse: ${var.warehouse_name}
+  catalog:
+    description: Unity Catalog catalog (Free Edition default)
+    default: workspace
+  schema:
+    description: Unity Catalog schema holding the volume and, later, the medallion tables
+    default: matchmaker
 
 resources:
+  schemas:
+    matchmaker_schema:
+      catalog_name: ${var.catalog}
+      name: ${var.schema}
+      comment: Matchmaker raw extracts and medallion tables
+
+  volumes:
+    raw_extracts:
+      catalog_name: ${var.catalog}
+      schema_name: ${resources.schemas.matchmaker_schema.name}
+      name: raw_extracts
+      volume_type: MANAGED
+      comment: Raw departmental CSV extracts (HR, PSA, skills survey, request log)
+
   apps:
     matchmaker:
       name: koantek-matchmaker
@@ -29,6 +56,15 @@ resources:
             branch: ${var.lakebase_branch}
             database: ${var.lakebase_database}
             permission: CAN_CONNECT_AND_CREATE
+        - name: warehouse
+          sql_warehouse:
+            id: ${var.warehouse_id}
+            permission: CAN_USE
+        - name: raw-extracts
+          uc_securable:
+            securable_type: VOLUME
+            securable_full_name: ${resources.volumes.raw_extracts.id}   # catalog.schema.volume, resolved at deploy
+            permission: READ_VOLUME
 
 targets:
   dev:
