@@ -1,20 +1,23 @@
-import { useEffect, useState } from 'react'
-import { api } from './api/client'
+import { Route, Routes } from 'react-router'
+import { Layout } from './components/Layout'
+import { ConsultantPage } from './features/consultant/ConsultantPage'
+import { DiscoverPage } from './features/discover/DiscoverPage'
+import { ProjectDetailPage } from './features/projects/ProjectDetailPage'
+import { ProjectsPage } from './features/projects/ProjectsPage'
+import { RequestsPage } from './features/requests/RequestsPage'
 
+// Routes only; the router and the query client are provided in main.tsx (and by tests).
 export default function App() {
-  const [status, setStatus] = useState('checking...')
-
-  useEffect(() => {
-    api
-      .GET('/api/health')
-      .then(({ data }) => setStatus(data ? data.status : 'unreachable'))
-      .catch(() => setStatus('unreachable'))
-  }, [])
-
   return (
-    <main>
-      <h1>Skill &amp; Knowledge Matchmaker</h1>
-      <p>API status: {status}</p>
-    </main>
+    <Routes>
+      <Route element={<Layout />}>
+        <Route index element={<DiscoverPage />} />
+        <Route path="consultants/:id" element={<ConsultantPage />} />
+        <Route path="projects" element={<ProjectsPage />} />
+        <Route path="projects/:id" element={<ProjectDetailPage />} />
+        <Route path="requests" element={<RequestsPage />} />
+        <Route path="*" element={<p className="notice error">Page not found.</p>} />
+      </Route>
+    </Routes>
   )
 }

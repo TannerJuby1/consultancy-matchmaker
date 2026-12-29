@@ -127,3 +127,26 @@ def test_real_client_builds_offline_with_timeouts(monkeypatch):
 
     assert client.config.http_timeout_seconds == 30
     assert client.config.retry_timeout_seconds == 30
+
+
+def test_settings_read_the_local_env_file(tmp_path, monkeypatch):
+    from app.config import Settings
+
+    env_file = tmp_path / ".env"
+    env_file.write_text(
+        "PGENDPOINT=projects/p/branches/b/endpoints/e\nDATABRICKS_CONFIG_PROFILE=dev\n"
+    )
+    monkeypatch.delenv("PGENDPOINT", raising=False)
+    monkeypatch.delenv("DATABRICKS_CONFIG_PROFILE", raising=False)
+    loaded = Settings(_env_file=env_file)
+    assert loaded.pgendpoint == "projects/p/branches/b/endpoints/e"
+    assert loaded.databricks_config_profile == "dev"
+
+
+def test_real_environment_wins_over_the_env_file(tmp_path, monkeypatch):
+    from app.config import Settings
+
+    env_file = tmp_path / ".env"
+    env_file.write_text("PGUSER=from-file\n")
+    monkeypatch.setenv("PGUSER", "from-env")
+    assert Settings(_env_file=env_file).pguser == "from-env"

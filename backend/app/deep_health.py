@@ -91,7 +91,11 @@ async def run_deep_health(
 def _client() -> WorkspaceClient:
     # Picks up app credentials when deployed, or the CLI profile / env vars locally.
     # Real HTTP timeouts so a stuck call frees its worker thread instead of piling up.
-    cfg = Config(http_timeout_seconds=30, retry_timeout_seconds=30)
+    cfg = Config(
+        profile=settings.databricks_config_profile or None,
+        http_timeout_seconds=30,
+        retry_timeout_seconds=30,
+    )
     return WorkspaceClient(config=cfg)
 
 

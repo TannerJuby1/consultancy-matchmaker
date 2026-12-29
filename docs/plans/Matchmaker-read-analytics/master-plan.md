@@ -29,7 +29,7 @@ Marks: ☐ not planned yet · 📝 step plan approved (ready to build) · ✅ do
 3. ✅ **Read API + typed contract**  (requirements: R1–R5)
    - Change: GET routers (`/health /me /consultants /consultants/{id} /skills /projects /requests /roadmap`), `current_user` dependency, 405 on writes, OpenAPI export, generated TS types and typed client.
    - Verify: `uv run pytest -q` (real app on SQLite, status codes and full bodies); `uv run ruff check .`; `npm run gen:api && npm run typecheck`.
-4. ☐ **Tier 1 UI**  (requirements: R1, R2, R3, R6)
+4. ✅ **Tier 1 UI**  (requirements: R1, R2, R3, R6)
    - Change: router + layout, TanStack Query, Discover, Consultant, Projects, Requests pages, Roadmap panels with disabled buttons, loading/empty/error/warming states.
    - Verify: `npm run lint && typecheck && format:check && npm test`; manual walk-through locally against real Lakebase.
 5. ☐ **Deploy Tier 1 + smoke script (GATE)**  (requirements: R7)

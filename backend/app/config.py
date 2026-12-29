@@ -1,8 +1,13 @@
 from pydantic import Field
-from pydantic_settings import BaseSettings
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
+    # Local dev: values come from backend/.env (gitignored; copy .env.example). Real environment
+    # variables win over the file, and the deployed app has no .env at all.
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    databricks_config_profile: str = ""  # local dev: CLI profile, e.g. koantek
     # Databricks Apps also sets PORT (the web server port); bind PG port to PGPORT explicitly.
     pghost: str = ""
     pgport: int = Field(default=5432, validation_alias="PGPORT")

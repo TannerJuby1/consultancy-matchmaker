@@ -1,31 +1,84 @@
-import { render, screen } from '@testing-library/react'
-import App from './App'
-
-function jsonResponse(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { 'content-type': 'application/json' },
-  })
-}
+import { act, screen, within } from '@testing-library/react'
+import { baseRoutes, jsonResponse, me, page, renderApp, stubApi } from './test-utils'
 
 afterEach(() => vi.unstubAllGlobals())
 
-test('shows the API health status from GET /api/health', async () => {
-  const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ status: 'ok' }))
-  vi.stubGlobal('fetch', fetchMock)
-  render(<App />)
-  expect(await screen.findByText(/API status: ok/)).toBeInTheDocument()
-  expect(new URL((fetchMock.mock.calls[0][0] as Request).url).pathname).toBe('/api/health')
+test('header shows the caller from /api/me and labels the dev user', async () => {
+  stubApi({ ...baseRoutes, '/api/consultants': () => jsonResponse(page([])) })
+  renderApp('/')
+  const header = await screen.findByRole('banner')
+  expect(await within(header).findByText(/Local dev user/)).toBeInTheDocument()
+  expect(within(header).getByText(/\(dev user\)/i)).toBeInTheDocument()
 })
 
-test('shows unreachable when the request fails', async () => {
-  vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('network down')))
-  render(<App />)
-  expect(await screen.findByText(/API status: unreachable/)).toBeInTheDocument()
+test('nav links reach every top-level page', async () => {
+  stubApi({ ...baseRoutes, '/api/consultants': () => jsonResponse(page([])) })
+  renderApp('/')
+  const nav = await screen.findByRole('navigation')
+  expect(within(nav).getByRole('link', { name: 'Discover' })).toHaveAttribute('href', '/')
+  expect(within(nav).getByRole('link', { name: 'Projects' })).toHaveAttribute('href', '/projects')
+  expect(within(nav).getByRole('link', { name: 'Requests' })).toHaveAttribute('href', '/requests')
 })
 
-test('shows unreachable when the API answers with an error', async () => {
-  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse({ detail: 'boom' }, 500)))
-  render(<App />)
-  expect(await screen.findByText(/API status: unreachable/)).toBeInTheDocument()
+test('Roadmap panel lists the planned items with disabled, labelled write buttons', async () => {
+  stubApi({ ...baseRoutes, '/api/consultants': () => jsonResponse(page([])) })
+  renderApp('/')
+  const panel = await screen.findByRole('complementary', { name: /roadmap/i })
+  const button = await within(panel).findByRole('button', { name: /Request an expert session/ })
+  expect(button).toBeDisabled()
+  expect(button).toHaveAttribute('title', expect.stringMatching(/coming soon/i))
+  expect(within(panel).getByRole('button', { name: /Update my skills/ })).toBeDisabled()
+  expect(within(panel).getAllByText(/coming soon/i).length).toBeGreaterThanOrEqual(2)
+  expect(within(panel).getByText('Keep proficiency current.')).toBeInTheDocument()
+})
+
+test('header shows a waking-up state when /api/me answers 503', async () => {
+  stubApi({
+    ...baseRoutes,
+    '/api/me': () => jsonResponse({ detail: 'Database unavailable' }, 503),
+    '/api/requests': () => jsonResponse(page([])),
+  })
+  renderApp('/requests')
+  const header = await screen.findByRole('banner')
+  expect(await within(header).findByText(/waking up/i)).toBeInTheDocument()
+  expect(within(header).queryByText(/User unavailable/)).toBeNull()
+})
+
+test('header shows user unavailable on a plain error', async () => {
+  stubApi({
+    ...baseRoutes,
+    '/api/me': () => jsonResponse({ detail: 'boom' }, 500),
+    '/api/requests': () => jsonResponse(page([])),
+  })
+  renderApp('/requests')
+  const header = await screen.findByRole('banner')
+  expect(await within(header).findByText(/User unavailable/)).toBeInTheDocument()
+})
+
+test('a failed refresh of /api/me keeps the cached user and says it could not refresh', async () => {
+  let failMe = false
+  stubApi({
+    ...baseRoutes,
+    '/api/me': () => (failMe ? jsonResponse({ detail: 'down' }, 500) : jsonResponse(me)),
+    '/api/requests': () => jsonResponse(page([])),
+  })
+  const { client } = renderApp('/requests')
+  const header = await screen.findByRole('banner')
+  expect(await within(header).findByText(/Local dev user/)).toBeInTheDocument()
+
+  failMe = true
+  await act(async () => {
+    await client.refetchQueries({ queryKey: ['me'] })
+  })
+
+  expect(await within(header).findByText(/Could not refresh/)).toBeInTheDocument()
+  expect(within(header).getByText(/Local dev user/)).toBeInTheDocument()
+})
+
+test('Roadmap panel is on every page, not just Discover', async () => {
+  stubApi({ ...baseRoutes, '/api/requests': () => jsonResponse(page([])) })
+  renderApp('/requests')
+  expect(
+    await screen.findByRole('button', { name: /Request an expert session/ }),
+  ).toBeInTheDocument()
 })
