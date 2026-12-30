@@ -19,6 +19,10 @@ class Settings(BaseSettings):
     volume_full_name: str = ""  # catalog.schema.volume, from the uc_securable app resource
     app_role: str = ""  # Postgres role of the deployed app (its client id); seed grants it SELECT
     databricks_app_name: str = ""  # set by Databricks Apps when deployed; empty locally/tests
+    # Seed-time and local-dev only (backend/.env, gitignored): the signed-in developer's identity,
+    # written onto one generated consultant so the personal Home has a profile. Both must be set.
+    seed_me_name: str = ""
+    seed_me_email: str = ""
     database_url: str = ""  # optional override, e.g. sqlite+aiosqlite:///:memory: in tests
 
 

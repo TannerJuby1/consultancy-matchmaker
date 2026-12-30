@@ -202,6 +202,19 @@ def check_identity(base: str, http: HttpFn) -> str:
     return "forwarded identity present"
 
 
+def check_my_profile(base: str, http: HttpFn) -> str:
+    # Proves the seeded identity matches the signed-in user: /api/me/profile finds a consultant
+    # whose email is the one /api/me reports, and that consultant has skills.
+    me_email = (_json(http, f"{base}/api/me").get("email") or "").strip().lower()
+    url = f"{base}/api/me/profile"
+    consultant = _json(http, url).get("consultant")
+    consultant = consultant if isinstance(consultant, dict) else {}
+    _require(bool(consultant.get("skills")), url, "your profile has no skills")
+    email = (consultant.get("email") or "").strip().lower()
+    _require(bool(me_email) and email == me_email, url, "profile email does not match /api/me")
+    return f"{len(consultant['skills'])} skills"
+
+
 def check_deep_link(base: str, http: HttpFn) -> str:
     url = f"{base}/projects"
     content_type, body = _fetch(http, "GET", url)
@@ -224,6 +237,7 @@ CHECKS: list[Callable[[str, HttpFn], str]] = [
     check_analytics_collab_flow,
     check_post_rejected,
     check_identity,
+    check_my_profile,
     check_deep_link,
 ]
 

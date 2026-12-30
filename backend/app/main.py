@@ -11,7 +11,7 @@ from starlette.responses import Response
 from starlette.types import Scope
 
 from app.deep_health import router as deep_health_router
-from app.routers import analytics, consultants, me, projects, requests, roadmap, skills
+from app.routers import analytics, consultants, me, me_profile, projects, requests, roadmap, skills
 from app.schemas import ErrorRead, Health
 from app.warehouse import WarehouseUnavailable
 
@@ -19,7 +19,7 @@ logger = logging.getLogger(__name__)
 
 api = APIRouter(prefix="/api")
 api.include_router(deep_health_router)
-for module in (me, consultants, skills, projects, requests, roadmap, analytics):
+for module in (me, me_profile, consultants, skills, projects, requests, roadmap, analytics):
     api.include_router(module.router)
 
 

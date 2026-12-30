@@ -59,6 +59,25 @@ def test_silver_equal_to_canonical_reports_no_problems_and_prints_counts():
     assert "silver_rejects: 8" in text
 
 
+ME = ("Test Person", "test.person@example.com")
+
+
+def test_silver_built_with_me_verifies_against_canonical_data_with_me():
+    data = generate(me=ME)
+    keys = natural_keys(data)
+    warehouse = FakeWarehouse()
+    warehouse.rows.update({t: list(keys[t].elements()) for t in keys})
+    report = verify_silver.verify(warehouse, SCHEMA, data, expected_stats(data))
+    assert report.problems == []
+
+
+def test_silver_without_me_fails_against_canonical_data_with_me():
+    # the pipeline processed extracts made WITHOUT the identity; verifying WITH it must notice
+    data = generate(me=ME)
+    report = verify_silver.verify(FakeWarehouse(), SCHEMA, data, expected_stats(data))
+    assert any("consultant:" in p and ME[1] in p for p in report.problems)
+
+
 def test_the_schema_is_bound_as_a_parameter_never_interpolated_into_sql():
     wh = FakeWarehouse()
     run(wh)
@@ -178,3 +197,18 @@ def test_schema_name_is_validated_before_it_goes_into_sql(bad):
 
 def test_schema_name_accepts_catalog_dot_schema():
     assert verify_silver.check_schema_name(SCHEMA) == SCHEMA
+
+
+def test_a_mismatch_involving_the_seed_identity_is_redacted_in_the_printed_problems():
+    data = generate(me=ME)
+    # silver built WITHOUT the identity: the diff would print the name and email
+    unredacted = verify_silver.verify(FakeWarehouse(), SCHEMA, data, expected_stats(data))
+    assert any(ME[1] in p for p in unredacted.problems)  # proves the leak is real without redaction
+
+    report = verify_silver.verify(
+        FakeWarehouse(), SCHEMA, data, expected_stats(data), redact=ME
+    )
+    text = "\n".join(report.problems + report.lines)
+    assert ME[0] not in text and ME[1] not in text and ME[1].upper() not in text
+    assert "<seed-identity>" in text
+    assert any(p.startswith("consultant:") for p in report.problems)  # still says where

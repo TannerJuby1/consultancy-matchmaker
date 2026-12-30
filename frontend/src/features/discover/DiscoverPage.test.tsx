@@ -34,7 +34,7 @@ function lastConsultantsCall(seen: URL[]) {
 
 test('lists consultants with their skills and links to the profile', async () => {
   stubApi({ ...baseRoutes, '/api/consultants': consultantsRoute })
-  renderApp('/')
+  renderApp('/discover')
   const link = await screen.findByRole('link', { name: 'Ada Lovelace' })
   expect(link).toHaveAttribute('href', '/consultants/1')
   expect(screen.getByRole('link', { name: 'Grace Hopper' })).toBeInTheDocument()
@@ -44,7 +44,7 @@ test('lists consultants with their skills and links to the profile', async () =>
 test('choosing a skill and minimum proficiency filters the results and the URL', async () => {
   const { seen } = stubApi({ ...baseRoutes, '/api/consultants': consultantsRoute })
   const user = userEvent.setup()
-  renderApp('/')
+  renderApp('/discover')
   await screen.findByRole('link', { name: 'Grace Hopper' })
 
   await user.selectOptions(await screen.findByLabelText('Skill'), 'Delta Lake')
@@ -62,7 +62,7 @@ test('choosing a skill and minimum proficiency filters the results and the URL',
 test('location, availability and text search are sent to the API', async () => {
   const { seen } = stubApi({ ...baseRoutes, '/api/consultants': consultantsRoute })
   const user = userEvent.setup()
-  renderApp('/')
+  renderApp('/discover')
   await screen.findByRole('link', { name: 'Ada Lovelace' })
 
   await user.selectOptions(screen.getByLabelText('Location'), 'India')
@@ -79,7 +79,7 @@ test('location, availability and text search are sent to the API', async () => {
 
 test('filters in the URL are applied on first load (shareable link)', async () => {
   const { seen } = stubApi({ ...baseRoutes, '/api/consultants': consultantsRoute })
-  renderApp('/?skill=Spark&min_proficiency=4')
+  renderApp('/discover?skill=Spark&min_proficiency=4')
   await screen.findByRole('link', { name: 'Grace Hopper' })
   expect(screen.queryByRole('link', { name: 'Ada Lovelace' })).toBeNull()
   expect(screen.getByLabelText('Min proficiency')).toHaveValue('4')
@@ -88,7 +88,7 @@ test('filters in the URL are applied on first load (shareable link)', async () =
 
 test('shows a clear empty message when nothing matches', async () => {
   stubApi({ ...baseRoutes, '/api/consultants': () => jsonResponse(page([])) })
-  renderApp('/?skill=Spark')
+  renderApp('/discover?skill=Spark')
   expect(await screen.findByText(/No consultants match these filters/)).toBeInTheDocument()
 })
 
@@ -97,7 +97,7 @@ test('shows a readable error, not a blank page, when the API fails', async () =>
     ...baseRoutes,
     '/api/consultants': () => jsonResponse({ detail: 'Query exploded' }, 500),
   })
-  renderApp('/')
+  renderApp('/discover')
   const alert = await screen.findByRole('alert')
   expect(alert).toHaveTextContent(/Something went wrong/)
   expect(alert).toHaveTextContent(/Query exploded/)
@@ -105,14 +105,14 @@ test('shows a readable error, not a blank page, when the API fails', async () =>
 
 test('shows an error when the network is down', async () => {
   vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('network down')))
-  renderApp('/')
+  renderApp('/discover')
   const results = screen.getByRole('region', { name: 'Results' })
   expect(await within(results).findByRole('alert')).toHaveTextContent(/Could not reach the API/)
 })
 
 test('shows a loading state while the request is pending', async () => {
   stubApi({ ...baseRoutes, '/api/consultants': () => new Promise<Response>(() => {}) })
-  renderApp('/')
+  renderApp('/discover')
   expect(await screen.findByText(/Loading consultants/)).toBeInTheDocument()
   expect(screen.queryByText(/warming up/i)).toBeNull()
 })
@@ -125,7 +125,7 @@ test('a 503 shows warming up while retried, then unavailable with a working Try 
     '/api/consultants': () =>
       down ? jsonResponse({ detail: 'Database unavailable' }, 503) : jsonResponse(page([ada])),
   })
-  renderApp('/', { productionRetries: true })
+  renderApp('/discover', { productionRetries: true })
   const results = await screen.findByRole('region', { name: 'Results' })
   expect(await within(results).findByText(/warming up/i)).toBeInTheDocument()
   await act(async () => {
@@ -144,7 +144,7 @@ test('a 503 shows warming up while retried, then unavailable with a working Try 
 test('a request pending over 4 seconds shows the warming-up message', async () => {
   vi.useFakeTimers({ shouldAdvanceTime: true })
   stubApi({ ...baseRoutes, '/api/consultants': () => new Promise<Response>(() => {}) })
-  renderApp('/')
+  renderApp('/discover')
   expect(await screen.findByText(/Loading consultants/)).toBeInTheDocument()
   expect(screen.queryByText(/warming up/i)).toBeNull()
   await act(async () => {
@@ -160,7 +160,7 @@ test('Next asks for the next offset and Previous goes back', async () => {
       jsonResponse(page([ada], 30, 25, Number(url.searchParams.get('offset') ?? 0))),
   })
   const user = userEvent.setup()
-  renderApp('/')
+  renderApp('/discover')
   await screen.findByRole('link', { name: 'Ada Lovelace' })
   expect(screen.getByRole('button', { name: 'Previous' })).toBeDisabled()
 
@@ -174,7 +174,7 @@ test('Next asks for the next offset and Previous goes back', async () => {
 
 test('available=false from a shared link is honored (fully booked)', async () => {
   const { seen } = stubApi({ ...baseRoutes, '/api/consultants': consultantsRoute })
-  renderApp('/?available=false')
+  renderApp('/discover?available=false')
   await screen.findByRole('link', { name: 'Ada Lovelace' })
   expect(screen.getByLabelText('Availability')).toHaveValue('false')
   expect(lastConsultantsCall(seen)?.searchParams.get('available')).toBe('false')
@@ -187,7 +187,7 @@ test('a dead API errors after exactly one quick retry (production query defaults
   })
   const consultantCalls = () =>
     fetchMock.mock.calls.filter(([r]) => new URL(r.url).pathname === '/api/consultants').length
-  renderApp('/', { productionRetries: true })
+  renderApp('/discover', { productionRetries: true })
   const results = screen.getByRole('region', { name: 'Results' })
   expect(await within(results).findByRole('alert', {}, { timeout: 2000 })).toBeInTheDocument()
   expect(consultantCalls()).toBe(2) // the first try plus one retry
@@ -203,7 +203,7 @@ test('a failed refresh of the skill list keeps the dropdown and says it could no
       failSkills ? jsonResponse({ detail: 'down' }, 500) : jsonResponse(skills),
     '/api/consultants': consultantsRoute,
   })
-  const { client } = renderApp('/')
+  const { client } = renderApp('/discover')
   expect(await screen.findByRole('option', { name: 'Spark' })).toBeInTheDocument()
 
   failSkills = true
@@ -222,7 +222,7 @@ describe('skills dropdown status', () => {
       '/api/skills': () => jsonResponse({ detail: 'skills broke' }, 500),
       '/api/consultants': consultantsRoute,
     })
-    renderApp('/')
+    renderApp('/discover')
     expect(await screen.findByText(/Skills unavailable: skills broke/)).toBeInTheDocument()
     expect(await screen.findByRole('link', { name: 'Ada Lovelace' })).toBeInTheDocument()
   })
@@ -233,7 +233,7 @@ describe('skills dropdown status', () => {
       '/api/skills': () => new Promise<Response>(() => {}),
       '/api/consultants': consultantsRoute,
     })
-    renderApp('/')
+    renderApp('/discover')
     expect(await screen.findByText(/Loading skills/)).toBeInTheDocument()
     expect(await screen.findByRole('link', { name: 'Ada Lovelace' })).toBeInTheDocument()
   })
@@ -245,7 +245,7 @@ describe('skills dropdown status', () => {
       '/api/skills': () => jsonResponse({ detail: 'Database unavailable' }, 503),
       '/api/consultants': consultantsRoute,
     })
-    renderApp('/', { productionRetries: true })
+    renderApp('/discover', { productionRetries: true })
     expect(await screen.findByText(/Skills are waking up/)).toBeInTheDocument()
     await act(async () => {
       await vi.advanceTimersByTimeAsync(10_000)
@@ -260,7 +260,7 @@ describe('skills dropdown status', () => {
       '/api/skills': () => jsonResponse(page([], 0, 100, 0)),
       '/api/consultants': consultantsRoute,
     })
-    renderApp('/')
+    renderApp('/discover')
     expect(await screen.findByText('No skills')).toBeInTheDocument()
   })
 })
@@ -274,21 +274,21 @@ test('an out-of-range page says so, keeps paging visible and can go back to page
         : jsonResponse(page([ada], 30, 25, 0)),
   })
   const user = userEvent.setup()
-  renderApp('/?offset=100')
+  renderApp('/discover?offset=100')
   expect(await screen.findByText(/No results on this page/)).toBeInTheDocument()
   expect(screen.queryByText(/No consultants match/)).toBeNull()
   expect(screen.getByRole('navigation', { name: 'Pages' })).toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: 'Back to first page' }))
   expect(await screen.findByRole('link', { name: 'Ada Lovelace' })).toBeInTheDocument()
   expect(lastConsultantsCall(seen)?.searchParams.get('offset')).toBe('0')
-  expect(screen.getByLabelText('current url')).toHaveTextContent(/^\/$/)
+  expect(screen.getByLabelText('current url')).toHaveTextContent(/^\/discover$/)
 })
 
 test('the warming timer restarts for each new filter request', async () => {
   vi.useFakeTimers({ shouldAdvanceTime: true })
   stubApi({ ...baseRoutes, '/api/consultants': () => new Promise<Response>(() => {}) })
   const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
-  renderApp('/')
+  renderApp('/discover')
   expect(await screen.findByText(/Loading consultants/)).toBeInTheDocument()
   await act(async () => {
     vi.advanceTimersByTime(3000)
@@ -313,7 +313,7 @@ test('Back from a profile keeps the filters', async () => {
       jsonResponse({ ...ada, assignments: [], requests_made: [], requests_received: [] }),
   })
   const user = userEvent.setup()
-  renderApp('/')
+  renderApp('/discover')
   await screen.findByRole('link', { name: 'Grace Hopper' })
   await user.selectOptions(await screen.findByLabelText('Skill'), 'Delta Lake')
   await user.click(await screen.findByRole('link', { name: 'Ada Lovelace' }))
@@ -323,7 +323,23 @@ test('Back from a profile keeps the filters', async () => {
   await user.click(screen.getByRole('button', { name: 'history back' }))
 
   expect(await screen.findByLabelText('Skill')).toHaveValue('Delta Lake')
-  expect(screen.getByLabelText('current url')).toHaveTextContent('/?skill=Delta+Lake')
+  expect(screen.getByLabelText('current url')).toHaveTextContent('/discover?skill=Delta+Lake')
   await screen.findByRole('link', { name: 'Ada Lovelace' })
   expect(screen.queryByRole('link', { name: 'Grace Hopper' })).toBeNull()
+})
+
+test('Back from a profile returns to /discover with the filters, not to Home', async () => {
+  stubApi({
+    ...baseRoutes,
+    '/api/consultants': consultantsRoute,
+    '/api/consultants/1': () =>
+      jsonResponse({ ...ada, assignments: [], requests_made: [], requests_received: [] }),
+  })
+  const user = userEvent.setup()
+  renderApp('/discover?skill=Delta+Lake')
+  await user.click(await screen.findByRole('link', { name: 'Ada Lovelace' }))
+  await screen.findByRole('heading', { name: 'Ada Lovelace' })
+  await user.click(screen.getByRole('button', { name: 'history back' }))
+  expect(await screen.findByRole('heading', { name: 'Discover consultants' })).toBeInTheDocument()
+  expect(screen.getByLabelText('current url')).toHaveTextContent('/discover?skill=Delta+Lake')
 })

@@ -14,6 +14,7 @@ from pathlib import Path
 
 import pytest
 
+from app import extracts
 from app.extracts import REJECT_ROWS, ExtractStats, expected_stats, natural_keys, render
 from app.generate import SKILLS, generate
 
@@ -304,6 +305,23 @@ def test_normalizing_the_files_reproduces_the_canonical_dataset_exactly(out):
     assert Counter(reason for _, reason in reasons.elements()) == Counter(stats.reject_reasons)
 
 
+def test_extracts_with_me_still_normalize_to_the_canonical_dataset_with_me(tmp_path):
+    me = ("Test Person", "test.person@example.com")
+    data = generate(me=me)
+    render(tmp_path, data)
+    silver, reasons = reference_silver(tmp_path)
+    canonical = natural_keys(data)
+    for table, expected in canonical.items():
+        assert silver[table] == expected, f"{table} differs from canonical with me"
+    assert any(row[0] == me[1] and row[1] == "Test Person" for row in silver["consultant"])
+    old_email = generate()["consultant"][59]["email"]
+    assert not any(row[0] == old_email for row in silver["consultant"])  # replaced, not added
+    stats = expected_stats(data)
+    assert reasons == Counter(stats.rejects)
+    assert stats == expected_stats(generate())  # same mess, same rejects, same stale rows
+    assert {k: len(v) for k, v in data.items()} == {k: len(v) for k, v in generate().items()}
+
+
 def test_natural_keys_use_naive_utc_timestamps_and_emails():
     keys = natural_keys(generate())
     assert len(keys["consultant"]) == 60
@@ -410,3 +428,13 @@ def test_tabs_and_other_whitespace_normalize_like_spaces():
 def test_generated_extracts_never_contain_a_bad_timestamp_reject(out):
     rejects = reference_silver(out)[1]
     assert not any(reason == "bad_timestamp" for _, reason in rejects)
+
+
+def test_personalized_extracts_are_refused_outside_a_git_ignored_directory(tmp_path):
+    with pytest.raises(SystemExit) as error:
+        extracts.require_ignored_dir(tmp_path)  # a temp dir is not ignored by this repo
+    assert "git-ignored" in str(error.value)
+
+
+def test_the_default_build_directory_is_git_ignored():
+    extracts.require_ignored_dir(Path(__file__).resolve().parents[2] / "build" / "extracts")

@@ -21,6 +21,7 @@ make seed
 make deploy    # build the UI -> bundle validate -> bundle deploy -> start the app
 make smoke     # calls the deployed app and fails loudly (URL and HTTP status) on any problem
 ```
+- Your own profile on Home: put `SEED_ME_NAME` and `SEED_ME_EMAIL` in `backend/.env` (gitignored; placeholders are in `.env.example`) before `make seed`. They rename generated consultant 60 and nothing else, so every count is unchanged. `make extracts` and `verify-silver` read the same values, so re-run seed, extracts, upload and `make pipeline-full` together. The email must equal your Databricks login email. Never commit real values.
 - `lakebase_branch` and `lakebase_database` in `databricks.yml` now have defaults matching a project named `matchmaker`; override with `--var` only if yours differs.
 - Free Edition stops apps after about 24 hours. Before a demo, restart with `databricks bundle run matchmaker -t dev`, then run `make smoke`.
 - The first request after idle can be slow while the warehouse and Lakebase wake up.
@@ -35,6 +36,6 @@ make pipeline          # = databricks bundle run matchmaker_pipeline -t dev --pr
 make verify-silver     # silver equals the canonical dataset? (= cd backend && uv run python ../scripts/verify_silver.py)
 ```
 The make targets read the profile from `backend/.env`. Standalone, pass it yourself: `databricks bundle run matchmaker_pipeline -t dev --profile koantek`; `scripts/bundle_info.py` and `verify_silver.py` use `DATABRICKS_CONFIG_PROFILE`, else `backend/.env`, else `koantek`.
-If you re-upload changed files, run the pipeline with `--full-refresh-all` (`databricks bundle run matchmaker_pipeline -t dev --profile koantek --full-refresh-all`) (Auto Loader does not re-read overwritten files).
+If you re-upload changed files, run `make pipeline-full` (= `databricks bundle run matchmaker_pipeline -t dev --full-refresh-all`); Auto Loader does not re-read overwritten files.
 
 See `AGENTS.md` for layout and rules, `docs/brief.md` for the assignment.

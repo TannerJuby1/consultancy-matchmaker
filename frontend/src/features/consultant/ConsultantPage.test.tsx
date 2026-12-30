@@ -1,4 +1,5 @@
 import { screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { baseRoutes, consultant, jsonResponse, renderApp, stubApi } from '../../test-utils'
 
 afterEach(() => vi.unstubAllGlobals())
@@ -97,4 +98,17 @@ test('an unknown consultant shows the API message', async () => {
   })
   renderApp('/consultants/99')
   expect(await screen.findByRole('alert')).toHaveTextContent('Consultant not found')
+})
+
+test('the profile has a Request a session button that only opens the coming-soon dialog', async () => {
+  const { fetchMock } = stubApi({ ...baseRoutes, '/api/consultants/1': () => jsonResponse(detail) })
+  const user = userEvent.setup()
+  renderApp('/consultants/1')
+  await screen.findByRole('heading', { name: 'Ada Lovelace' })
+
+  await user.click(screen.getByRole('button', { name: 'Request a session with Ada Lovelace' }))
+
+  const dialog = await screen.findByRole('dialog', { name: 'Request an expert session' })
+  expect(within(dialog).getByText(/coming soon/i)).toBeInTheDocument()
+  expect(fetchMock.mock.calls.every(([request]) => request.method === 'GET')).toBe(true)
 })

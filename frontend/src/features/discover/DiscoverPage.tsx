@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { api } from '../../api/client'
 import type { SkillPage } from '../../api/types'
+import { ComingSoonButton } from '../../components/ComingSoonButton'
 import { EmptyPage } from '../../components/EmptyPage'
 import { Pagination } from '../../components/Pagination'
 import { QueryState, RefreshFailed } from '../../components/QueryState'
@@ -172,6 +173,13 @@ export function DiscoverPage() {
                       <span className="meta">
                         {c.skills.map((s) => `${s.name} (${s.proficiency})`).join(', ')}
                       </span>
+                      <div>
+                        <ComingSoonButton
+                          label="Request a session"
+                          itemId="request-expert-session"
+                          context={`with ${c.name}`}
+                        />
+                      </div>
                     </li>
                   ))}
                 </ul>

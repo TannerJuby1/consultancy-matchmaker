@@ -134,27 +134,16 @@ async def list_consultants(
     return ConsultantPage(items=items, total=total, limit=f.limit, offset=f.offset)
 
 
-@router.get(
-    "/{consultant_id}",
-    response_model=ConsultantDetailRead,
-    status_code=200,
-    summary="Get one consultant's profile",
-    responses={404: {"model": ErrorRead, "description": "No consultant with that id"}},
-)
-async def get_consultant(
-    consultant_id: PathId, session: Session, today: Today
-) -> ConsultantDetailRead:
+async def load_consultant_detail(
+    session: Session, today: date, where: ColumnElement[bool]
+) -> ConsultantDetailRead | None:
+    """One consultant (chosen by `where`) with skills, assignments and both request directions."""
     row = (
-        await session.execute(
-            select(Consultant, _fully_booked(today).label("busy")).where(
-                Consultant.id == consultant_id
-            )
-        )
+        await session.execute(select(Consultant, _fully_booked(today).label("busy")).where(where))
     ).first()
     if row is None:
-        raise HTTPException(status_code=404, detail="Consultant not found")
+        return None
     c, busy = row
-
     skills = (await _skills_by_consultant(session, [c.id]))[c.id]
     assignment_rows = await session.execute(
         select(
@@ -201,3 +190,19 @@ async def get_consultant(
         requests_made=made,
         requests_received=received,
     )
+
+
+@router.get(
+    "/{consultant_id}",
+    response_model=ConsultantDetailRead,
+    status_code=200,
+    summary="Get one consultant's profile",
+    responses={404: {"model": ErrorRead, "description": "No consultant with that id"}},
+)
+async def get_consultant(
+    consultant_id: PathId, session: Session, today: Today
+) -> ConsultantDetailRead:
+    detail = await load_consultant_detail(session, today, Consultant.id == consultant_id)
+    if detail is None:
+        raise HTTPException(status_code=404, detail="Consultant not found")
+    return detail

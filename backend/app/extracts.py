@@ -21,7 +21,7 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
-from app.generate import SKILLS, TODAY, generate
+from app.generate import SKILLS, TODAY, generate, me_from_settings
 
 EXTRACT_SEED = 20261231
 REJECT_ROWS = 8  # extra request-log rows that must end up in silver_rejects, never in silver
@@ -301,11 +301,32 @@ def natural_keys(data: dict[str, list[dict]]) -> dict[str, Counter[tuple]]:
     }
 
 
+def require_ignored_dir(target: Path) -> None:
+    """Exit unless git ignores `target`: personalized extracts must never be commit-able."""
+    import subprocess
+
+    resolved = target.resolve()
+    probe = subprocess.run(
+        ["git", "check-ignore", "-q", str(resolved)],
+        cwd=Path(__file__).parent,
+        capture_output=True,
+        check=False,
+    )
+    if probe.returncode != 0:
+        raise SystemExit(
+            f"Refusing to write personalized extracts to {resolved}: it is not a git-ignored "
+            "directory. Use the default (build/extracts) or add the directory to .gitignore."
+        )
+
+
 if __name__ == "__main__":  # `make extracts`: python -m app.extracts [out_dir]
     import sys
 
     target = Path(sys.argv[1] if len(sys.argv) > 1 else "../build/extracts")
-    result = render(target)
+    me = me_from_settings()  # same identity as `make seed`
+    if me is not None:
+        require_ignored_dir(target)
+    result = render(target, generate(me))
     print(f"Wrote extracts to {target.resolve()}")
     print(f"Expected silver_rejects rows: {result.reject_count} {result.reject_reasons}")
     print(f"Stale survey duplicates that silver must drop: {result.stale_survey_rows}")

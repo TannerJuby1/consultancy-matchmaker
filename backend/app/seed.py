@@ -18,7 +18,7 @@ from sqlalchemy.schema import CreateSchema
 
 from app.config import settings
 from app.db import make_engine
-from app.generate import generate
+from app.generate import generate, me_from_settings
 from app.models import SCHEMA, Base
 
 
@@ -33,8 +33,10 @@ def grant_statements(dialect: Dialect, role: str) -> list[str]:
     ]
 
 
-async def seed(engine: AsyncEngine, app_role: str = "") -> dict[str, int]:
-    data = generate()
+async def seed(
+    engine: AsyncEngine, app_role: str = "", me: tuple[str, str] | None = None
+) -> dict[str, int]:
+    data = generate(me)
     async with engine.begin() as conn:
         if engine.dialect.name == "postgresql":
             await conn.execute(CreateSchema(SCHEMA, if_not_exists=True))
@@ -52,8 +54,10 @@ async def main() -> None:
     engine = make_engine()
     if engine.dialect.name == "postgresql" and not settings.app_role:
         print("Note: APP_ROLE is not set, so the deployed app role was NOT granted access.")
+    me = me_from_settings()
+    print("Seeding your identity onto consultant 60." if me else "No SEED_ME_*: canonical names.")
     try:
-        counts = await seed(engine, settings.app_role)
+        counts = await seed(engine, settings.app_role, me)
     finally:
         await engine.dispose()
     for name, count in counts.items():

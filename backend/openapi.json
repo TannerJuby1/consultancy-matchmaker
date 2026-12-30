@@ -1,6 +1,62 @@
 {
   "components": {
     "schemas": {
+      "AllocationMonthRead": {
+        "description": "Summed allocation_pct of the assignments that overlap any day of one month.",
+        "properties": {
+          "allocation_pct": {
+            "minimum": 0.0,
+            "title": "Allocation Pct",
+            "type": "integer"
+          },
+          "month": {
+            "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+            "title": "Month",
+            "type": "string"
+          }
+        },
+        "required": [
+          "month",
+          "allocation_pct"
+        ],
+        "title": "AllocationMonthRead",
+        "type": "object"
+      },
+      "AllocationRead": {
+        "properties": {
+          "as_of": {
+            "format": "date",
+            "title": "As Of",
+            "type": "string"
+          },
+          "capacity_pct": {
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Capacity Pct",
+            "type": "integer"
+          },
+          "current_allocation_pct": {
+            "minimum": 0.0,
+            "title": "Current Allocation Pct",
+            "type": "integer"
+          },
+          "timeline": {
+            "items": {
+              "$ref": "#/components/schemas/AllocationMonthRead"
+            },
+            "title": "Timeline",
+            "type": "array"
+          }
+        },
+        "required": [
+          "as_of",
+          "current_allocation_pct",
+          "capacity_pct",
+          "timeline"
+        ],
+        "title": "AllocationRead",
+        "type": "object"
+      },
       "AssignmentRead": {
         "description": "One of a consultant's assignments (names the project and its client).",
         "properties": {
@@ -484,6 +540,35 @@
           "status"
         ],
         "title": "Health",
+        "type": "object"
+      },
+      "MeProfileRead": {
+        "description": "The signed-in user's own consultant profile plus at-a-glance numbers.",
+        "properties": {
+          "allocation": {
+            "$ref": "#/components/schemas/AllocationRead"
+          },
+          "consultant": {
+            "$ref": "#/components/schemas/ConsultantDetailRead"
+          },
+          "received_pending": {
+            "minimum": 0.0,
+            "title": "Received Pending",
+            "type": "integer"
+          },
+          "sent_pending": {
+            "minimum": 0.0,
+            "title": "Sent Pending",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "consultant",
+          "sent_pending",
+          "received_pending",
+          "allocation"
+        ],
+        "title": "MeProfileRead",
         "type": "object"
       },
       "ProjectAssignmentRead": {
@@ -1444,6 +1529,102 @@
           }
         },
         "summary": "Who am I?",
+        "tags": [
+          "me"
+        ]
+      }
+    },
+    "/api/me/profile": {
+      "get": {
+        "description": "The caller is identified by the server-side identity only (the forwarded email, matched case-insensitively to a consultant); no id is accepted from the client.",
+        "operationId": "my_profile_api_me_profile_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "x-forwarded-email",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Forwarded-Email"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-forwarded-preferred-username",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Forwarded-Preferred-Username"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeProfileRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRead"
+                }
+              }
+            },
+            "description": "Deployed without an identity header"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRead"
+                }
+              }
+            },
+            "description": "No consultant has the caller's email"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRead"
+                }
+              }
+            },
+            "description": "Database unavailable"
+          }
+        },
+        "summary": "My own consultant profile",
         "tags": [
           "me"
         ]

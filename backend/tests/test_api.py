@@ -123,7 +123,7 @@ async def make_client(tmp_path, monkeypatch):
 
     async def build(dataset=None) -> httpx.AsyncClient:
         if dataset is not None:
-            monkeypatch.setattr("app.seed.generate", lambda: dataset)
+            monkeypatch.setattr("app.seed.generate", lambda me=None: dataset)
         await seed(engine)
         maker = async_sessionmaker(engine, expire_on_commit=False)
 
@@ -656,6 +656,7 @@ async def test_roadmap_lists_the_planned_write_features(client):
 READ_ROUTES = [
     "/api/health",
     "/api/me",
+    "/api/me/profile",
     "/api/consultants",
     "/api/consultants/1",
     "/api/skills",
@@ -861,7 +862,14 @@ DB_FAILURES = [
 @pytest.mark.parametrize("failure", DB_FAILURES, ids=lambda f: type(f).__name__)
 @pytest.mark.parametrize(
     "path",
-    ["/api/consultants", "/api/consultants/1", "/api/projects/1", "/api/requests", "/api/skills"],
+    [
+        "/api/consultants",
+        "/api/consultants/1",
+        "/api/projects/1",
+        "/api/requests",
+        "/api/skills",
+        "/api/me/profile",
+    ],
 )
 async def test_database_failure_is_a_sanitized_503(client, failure, path, caplog):
     async def broken_session():
@@ -872,7 +880,8 @@ async def test_database_failure_is_a_sanitized_503(client, failure, path, caplog
         yield Broken()
 
     app.dependency_overrides[get_session] = broken_session
-    r = await client.get(path)
+    # a well-formed email, so /me/profile really reaches the database (dev@localhost would not)
+    r = await client.get(path, headers={"X-Forwarded-Email": "someone@example.com"})
     assert r.status_code == 503
     assert r.json() == {"detail": "Database unavailable"}
     assert "hunter2" not in r.text and "db-secret" not in r.text

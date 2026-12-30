@@ -84,6 +84,11 @@ def green_routes():
             JSON_CT,
             {"email": "a@b.com", "name": "A", "is_dev": False},
         ),
+        ("GET", "/api/me/profile"): (
+            200,
+            JSON_CT,
+            {"consultant": {"id": 60, "email": "a@b.com", "skills": [_skill("Python", 4)]}},
+        ),
         ("GET", "/projects"): (200, "text/html; charset=utf-8", '<html><div id="root"></div>'),
     }
 
@@ -195,6 +200,28 @@ FAILURES = {
         (200, JSON_CT, {"email": "dev@localhost", "name": "d", "is_dev": True}),
         "/api/me",
         "200",
+    ),
+    "profile missing for the signed-in user": (
+        ("GET", "/api/me/profile"),
+        (404, JSON_CT, {"detail": "No consultant profile for you yet"}),
+        "/api/me/profile",
+        "404",
+    ),
+    "profile has no skills": (
+        ("GET", "/api/me/profile"),
+        (200, JSON_CT, {"consultant": {"id": 60, "email": "a@b.com", "skills": []}}),
+        "/api/me/profile",
+        "no skills",
+    ),
+    "profile belongs to someone else": (
+        ("GET", "/api/me/profile"),
+        (
+            200,
+            JSON_CT,
+            {"consultant": {"id": 7, "email": "other@b.com", "skills": [_skill("SQL", 3)]}},
+        ),
+        "/api/me/profile",
+        "does not match",
     ),
     "deep link not html": (
         ("GET", "/projects"),

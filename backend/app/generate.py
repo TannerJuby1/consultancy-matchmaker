@@ -8,6 +8,8 @@ extracts can all be checked against one source of truth.
 import random
 from datetime import UTC, date, datetime, timedelta
 
+from app.identity import MAX_NAME_LEN, is_valid_email
+
 SEED = 20261231
 TODAY = date(2026, 12, 1)  # fixed "now" so output never depends on the real date
 
@@ -43,7 +45,36 @@ ROLES = ["Data Engineer", "Solutions Architect", "ML Engineer", "Analytics Engin
 STATUS_WEIGHTS = {"open": 25, "accepted": 25, "completed": 40, "declined": 10}
 
 
-def generate() -> dict[str, list[dict]]:
+# The consultant `generate(me=...)` renames (US; 7 skills, 2 assignments, 3 sent + 3 received).
+ME_ID = 60
+
+
+def me_from_settings() -> tuple[str, str] | None:
+    """The developer's (name, email) from SEED_ME_NAME / SEED_ME_EMAIL, or None unless both are set.
+
+    The one place `make seed`, `make extracts` and `verify_silver.py` read it, so Lakebase and the
+    pipeline always describe the same person.
+    """
+    from app.config import settings  # lazy: the generator itself stays free of settings
+
+    name, email = settings.seed_me_name.strip(), settings.seed_me_email.strip()
+    if not (name and email):
+        return None
+    _check_me(name, email)
+    return name, email.lower()
+
+
+def _check_me(name: str, email: str) -> None:
+    """Reject a bad seed identity. The messages never contain the values (they are personal)."""
+    if not is_valid_email(email):
+        raise ValueError("SEED_ME_EMAIL is not a valid email address (expected name@host.tld)")
+    if not 1 <= len(name) <= MAX_NAME_LEN:
+        raise ValueError(f"SEED_ME_NAME must be 1 to {MAX_NAME_LEN} characters")
+
+
+def generate(me: tuple[str, str] | None = None) -> dict[str, list[dict]]:
+    """The canonical dataset. `me` = (name, email) replaces only those two fields of consultant
+    ME_ID, so every row count and relationship is identical with or without it."""
     rng = random.Random(SEED)
 
     clients = [{"id": i, "name": name} for i, name in enumerate(CLIENT_NAMES[:N_CLIENTS], start=1)]
@@ -69,6 +100,10 @@ def generate() -> dict[str, list[dict]]:
                 "work_end_hour": start + 8,
             }
         )
+
+    if me is not None:  # after all random draws, so nothing else can shift
+        _check_me(*me)
+        consultants[ME_ID - 1].update(name=me[0], email=me[1].lower())
 
     consultant_skills = []
     skills_of: dict[int, list[int]] = {}

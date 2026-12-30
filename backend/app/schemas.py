@@ -127,6 +127,29 @@ class ConsultantDetailRead(ConsultantRead):
     requests_received: list[RequestRead]
 
 
+class AllocationMonthRead(BaseModel):
+    """Summed allocation_pct of the assignments that overlap any day of one month."""
+
+    month: Annotated[str, Field(pattern=r"^\d{4}-(0[1-9]|1[0-2])$")]  # YYYY-MM
+    allocation_pct: Annotated[int, Field(ge=0)]  # may exceed 100 (overbooked); never capped
+
+
+class AllocationRead(BaseModel):
+    as_of: date  # "today" for every number below (the server's date; the UI uses it too)
+    current_allocation_pct: Annotated[int, Field(ge=0)]  # assignments covering today
+    capacity_pct: Annotated[int, Field(ge=0, le=100)]  # 100 - current, floored at 0
+    timeline: list[AllocationMonthRead]  # 6 months back through 5 ahead of today's month
+
+
+class MeProfileRead(BaseModel):
+    """The signed-in user's own consultant profile plus at-a-glance numbers."""
+
+    consultant: ConsultantDetailRead
+    sent_pending: Annotated[int, Field(ge=0)]  # open requests I sent
+    received_pending: Annotated[int, Field(ge=0)]  # open requests waiting for me
+    allocation: AllocationRead
+
+
 class ConsultantPage(BaseModel):
     items: list[ConsultantRead]
     total: int

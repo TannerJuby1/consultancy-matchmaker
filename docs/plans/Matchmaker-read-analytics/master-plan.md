@@ -44,6 +44,9 @@ Marks: ☐ not planned yet · 📝 step plan approved (ready to build) · ✅ do
 8. ☐ **Presentation deck**  (requirements: R11)  [mechanical]
    - Change: `.pptx` in `docs/presentation/` from the plans and `docs/ai-log.md`: goals, process, decisions with options and tradeoffs, screenshots from the deployed app, next steps, plus backup slides (UI map, ERD, API, pipeline).
    - Verify: file opens; every spec requirement and cut item is represented; screenshots are from the deployed app.
+9. ✅ **Personal home, seeded identity, in-place coming-soon actions**  (requirements: R3 amended, R12)  [built before Step 8; the deck is last]
+   - Change: seed the signed-in developer from `backend/.env` onto one existing consultant (no personal data in git); `GET /api/me/profile`; Home page (skills, projects, requests sent and waiting, allocation over time); Discover moves to `/discover`; replace the Roadmap panel with in-place buttons that open a "coming soon" dialog.
+   - Verify: backend and frontend checks; `make seed` + extracts + pipeline + `verify-silver` still equal canonical; `make deploy` + `make smoke` including the profile check; hand-check on the deployed app.
 
 ## Session log
 - 2026-12-28: planning only. Decisions: regions replaced by departmental split after checking Koantek's site (two offices); tiers and Wed deck cutoff added after spec critic review.
@@ -53,5 +56,6 @@ Marks: ☐ not planned yet · 📝 step plan approved (ready to build) · ✅ do
   - Before starting: have an email for Free Edition signup (Google/Microsoft sign-in works); Homebrew is present. CLI not installed; no workspace yet.
   - After the spike, re-check Steps 2-8 against its findings (local Lakebase access, bearer-token smoke test, warehouse and Volume grants) and amend them in this log.
   - Open item: tell the developer the Wednesday-midday deck cutoff when Tier 1 is not yet deployed by Tuesday night.
+- 2026-12-29 (amendment, approved by the developer the same day): added Step 9 above, to be built before the deck. Changes spec R3 (write controls become enabled buttons that open a coming-soon dialog instead of being disabled; the Roadmap side panel is removed, `/api/roadmap` stays) and adds R12 (personal home). Developer chose: seed from `.env`, remove panel but keep endpoint, Home at `/` with Discover at `/discover`, build now.
 
 Approved: 2026-12-28

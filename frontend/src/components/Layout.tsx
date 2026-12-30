@@ -2,7 +2,6 @@ import { NavLink, Outlet } from 'react-router'
 import { api } from '../api/client'
 import { useApiQuery } from '../lib/useApiQuery'
 import { RefreshFailed } from './QueryState'
-import { RoadmapPanel } from './RoadmapPanel'
 
 function CurrentUser() {
   const query = useApiQuery(['me'], () => api.GET('/api/me'))
@@ -25,20 +24,18 @@ export function Layout() {
         <h1>Skill &amp; Knowledge Matchmaker</h1>
         <nav aria-label="Main">
           <NavLink to="/" end>
-            Discover
+            Home
           </NavLink>
+          <NavLink to="/discover">Discover</NavLink>
           <NavLink to="/projects">Projects</NavLink>
           <NavLink to="/requests">Requests</NavLink>
           <NavLink to="/analytics">Analytics</NavLink>
         </nav>
         <CurrentUser />
       </header>
-      <div className="body">
-        <main>
-          <Outlet />
-        </main>
-        <RoadmapPanel />
-      </div>
+      <main>
+        <Outlet />
+      </main>
     </div>
   )
 }

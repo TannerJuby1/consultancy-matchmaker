@@ -56,6 +56,12 @@ export const roadmap = {
       status: 'planned',
     },
     {
+      id: 'respond-to-request',
+      title: 'Accept or decline a request',
+      description: 'Experts respond to incoming requests.',
+      status: 'planned',
+    },
+    {
       id: 'update-skills',
       title: 'Update my skills',
       description: 'Keep proficiency current.',
@@ -93,9 +99,10 @@ export function page<T>(items: T[], total = items.length, limit = 25, offset = 0
   return { items, total, limit, offset }
 }
 
-// Routes every page needs (header + roadmap panel + skill dropdown).
+// Routes most pages need (header, coming-soon dialog text, skill dropdown).
 export const baseRoutes: Record<string, Handler> = {
   '/api/me': () => jsonResponse(me),
+  '/api/me/profile': () => jsonResponse({ detail: 'No consultant profile for you yet' }, 404),
   '/api/roadmap': () => jsonResponse(roadmap),
   '/api/skills': () => jsonResponse(skills),
 }

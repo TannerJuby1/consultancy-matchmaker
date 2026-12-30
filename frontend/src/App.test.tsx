@@ -14,25 +14,39 @@ test('header shows the caller from /api/me and labels the dev user', async () =>
   expect(within(header).getByText(/\(dev user\)/i)).toBeInTheDocument()
 })
 
-test('nav links reach every top-level page', async () => {
-  stubApi({ ...baseRoutes, '/api/consultants': () => jsonResponse(page([])) })
+test('nav lists Home, Discover, Projects, Requests, Analytics in that order', async () => {
+  stubApi({ ...baseRoutes })
   renderApp('/')
-  const nav = await screen.findByRole('navigation')
-  expect(within(nav).getByRole('link', { name: 'Discover' })).toHaveAttribute('href', '/')
-  expect(within(nav).getByRole('link', { name: 'Projects' })).toHaveAttribute('href', '/projects')
-  expect(within(nav).getByRole('link', { name: 'Requests' })).toHaveAttribute('href', '/requests')
+  const nav = await screen.findByRole('navigation', { name: 'Main' })
+  const links = within(nav).getAllByRole('link')
+  expect(links.map((l) => [l.textContent, l.getAttribute('href')])).toEqual([
+    ['Home', '/'],
+    ['Discover', '/discover'],
+    ['Projects', '/projects'],
+    ['Requests', '/requests'],
+    ['Analytics', '/analytics'],
+  ])
+  expect(within(nav).getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page')
 })
 
-test('Roadmap panel lists the planned items with disabled, labelled write buttons', async () => {
+test('deep links: / is Home and /discover is Discover', async () => {
   stubApi({ ...baseRoutes, '/api/consultants': () => jsonResponse(page([])) })
-  renderApp('/')
-  const panel = await screen.findByRole('complementary', { name: /roadmap/i })
-  const button = await within(panel).findByRole('button', { name: /Request an expert session/ })
-  expect(button).toBeDisabled()
-  expect(button).toHaveAttribute('title', expect.stringMatching(/coming soon/i))
-  expect(within(panel).getByRole('button', { name: /Update my skills/ })).toBeDisabled()
-  expect(within(panel).getAllByText(/coming soon/i).length).toBeGreaterThanOrEqual(2)
-  expect(within(panel).getByText('Keep proficiency current.')).toBeInTheDocument()
+  const first = renderApp('/')
+  expect(
+    await screen.findByRole('heading', { name: /consultant profile yet/i }),
+  ).toBeInTheDocument()
+  expect(screen.queryByRole('heading', { name: 'Discover consultants' })).toBeNull()
+  first.unmount()
+  renderApp('/discover')
+  expect(await screen.findByRole('heading', { name: 'Discover consultants' })).toBeInTheDocument()
+})
+
+test('there is no Roadmap side panel any more', async () => {
+  stubApi({ ...baseRoutes, '/api/consultants': () => jsonResponse(page([])) })
+  renderApp('/discover')
+  await screen.findByRole('heading', { name: 'Discover consultants' })
+  expect(screen.queryByRole('complementary')).toBeNull()
+  expect(screen.queryByText(/Roadmap/)).toBeNull()
 })
 
 test('header shows a waking-up state while /api/me 503s are retried, then user unavailable', async () => {
@@ -82,12 +96,4 @@ test('a failed refresh of /api/me keeps the cached user and says it could not re
 
   expect(await within(header).findByText(/Could not refresh/)).toBeInTheDocument()
   expect(within(header).getByText(/Local dev user/)).toBeInTheDocument()
-})
-
-test('Roadmap panel is on every page, not just Discover', async () => {
-  stubApi({ ...baseRoutes, '/api/requests': () => jsonResponse(page([])) })
-  renderApp('/requests')
-  expect(
-    await screen.findByRole('button', { name: /Request an expert session/ }),
-  ).toBeInTheDocument()
 })

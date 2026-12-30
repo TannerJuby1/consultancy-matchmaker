@@ -22,6 +22,8 @@ export type Roadmap = Schemas['RoadmapRead']
 export type SkillCoverage = Schemas['SkillCoverageRead']
 export type DemandSupply = Schemas['DemandSupplyRead']
 export type CollabFlow = Schemas['CollabFlowRead']
+export type MeProfile = Schemas['MeProfileRead']
+export type AllocationMonth = Schemas['AllocationMonthRead']
 
 export type Office = Schemas['ConsultantRead']['office']
 export type RequestKind = Schemas['RequestRead']['kind']

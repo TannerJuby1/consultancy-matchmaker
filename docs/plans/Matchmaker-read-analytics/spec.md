@@ -13,7 +13,9 @@ One Databricks App (React + TS, FastAPI) reading Lakebase for entities and a SQL
 ### R2. Projects and requests views (Tier 1)
 - Given seeded data, when a user opens Projects or Requests, then lists (with detail for projects) show; requests filter by status and kind.
 ### R3. Read-only with Roadmap
-- Given any page, then write controls are disabled and labelled coming soon, `/api/roadmap` lists them, and any POST/PUT/PATCH/DELETE to `/api/*` returns 405.
+- Given any page, then each write action appears in place as a clearly labelled button that opens a "coming soon" dialog and changes nothing, `/api/roadmap` lists the planned actions, and any POST/PUT/PATCH/DELETE to `/api/*` returns 405. *(Amended 2026-12-29: was "write controls are disabled"; no Roadmap side panel.)*
+### R12. Personal home (added 2026-12-29)
+- Given a signed-in user whose email matches a consultant, when Home opens, then it shows their skills, projects, requests sent and requests waiting for them, current allocation and an allocation timeline; the seeded developer identity comes from `backend/.env`, never from git. Given no match, then a clear "no profile yet" state, and `/api/me/profile` returns 404.
 ### R4. Identity and security
 - Given forwarded Databricks headers, when `/api/me` is called, then it returns that user; locally it returns a clearly labelled dev user. No secrets, tokens or `.databrickscfg` committed.
 ### R5. Typed contract

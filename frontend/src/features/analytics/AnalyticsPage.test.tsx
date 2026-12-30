@@ -227,7 +227,7 @@ test('a warehouse 503 shows warming while retried, then unavailable, then recove
   expect(await within(section).findByRole('img')).toBeInTheDocument()
 })
 
-test('the Analytics nav link opens the page, and the roadmap panel stays', async () => {
+test('the Analytics nav link opens the page', async () => {
   stubApi(analyticsRoutes)
   renderApp('/')
   const nav = await screen.findByRole('navigation')
@@ -236,7 +236,7 @@ test('the Analytics nav link opens the page, and the roadmap panel stays', async
   await userEvent.click(link)
   expect(await screen.findByRole('heading', { name: 'Analytics' })).toBeInTheDocument()
   expect(screen.getByLabelText('current url')).toHaveTextContent('/analytics')
-  expect(screen.getByRole('complementary', { name: /roadmap/i })).toBeInTheDocument()
+  expect(screen.queryByRole('complementary', { name: /roadmap/i })).toBeNull()
 })
 
 test('deep link /analytics renders all three charts', async () => {

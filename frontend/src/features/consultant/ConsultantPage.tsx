@@ -1,5 +1,6 @@
 import { Link, useParams } from 'react-router'
 import { api } from '../../api/client'
+import { ComingSoonButton } from '../../components/ComingSoonButton'
 import { QueryState } from '../../components/QueryState'
 import { RequestsTable } from '../../components/RequestsTable'
 import { Section } from '../../components/Section'
@@ -19,6 +20,11 @@ function ConsultantProfile({ id }: { id: number }) {
             {c.email} · {c.office} ({c.timezone}, {c.work_start_hour}:00-{c.work_end_hour}:00) ·{' '}
             {c.available ? 'available' : 'fully booked'}
           </p>
+          <ComingSoonButton
+            label="Request a session"
+            itemId="request-expert-session"
+            context={`with ${c.name}`}
+          />
 
           <Section title="Skills">
             {c.skills.length === 0 ? (

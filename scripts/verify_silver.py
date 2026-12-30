@@ -23,7 +23,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "backend"))
 
 from app.extracts import ExtractStats, expected_stats, natural_keys  # noqa: E402
-from app.generate import generate  # noqa: E402
+from app.generate import generate, me_from_settings  # noqa: E402
 
 
 def _t(table: str) -> str:
@@ -107,7 +107,33 @@ def _diff(table: str, actual: Counter, expected: Counter) -> list[str]:
     return problems
 
 
-def verify(run: RunQuery, schema: str, data: dict[str, list[dict]], stats: ExtractStats) -> Report:
+REDACTED = "<seed-identity>"
+
+
+def _redact(text: str, secrets: tuple[str, ...]) -> str:
+    for secret in secrets:
+        if secret:
+            text = re.sub(re.escape(secret), REDACTED, text, flags=re.IGNORECASE)
+    return text
+
+
+def verify(
+    run: RunQuery,
+    schema: str,
+    data: dict[str, list[dict]],
+    stats: ExtractStats,
+    redact: tuple[str, ...] = (),
+) -> Report:
+    """Compare silver with `data`. Any value in `redact` (the seed name and email) is replaced by
+    a placeholder in the problems, so a mismatch never prints personal data."""
+    report = _verify(run, schema, data, stats)
+    report.problems = [_redact(p, redact) for p in report.problems]
+    return report
+
+
+def _verify(
+    run: RunQuery, schema: str, data: dict[str, list[dict]], stats: ExtractStats
+) -> Report:
     check_schema_name(schema)
     report = Report()
     fetch = lambda name: run(QUERIES[name], {"schema": schema})  # noqa: E731
@@ -202,7 +228,11 @@ def main(argv: list[str] | None = None) -> int:
 
     run, close = _warehouse_runner(warehouse_id)
     try:
-        report = verify(run, check_schema_name(schema), generate(), expected_stats())
+        me = me_from_settings()  # same identity `make seed` / `make extracts` used
+        data = generate(me)
+        report = verify(
+            run, check_schema_name(schema), data, expected_stats(data), redact=me or ()
+        )
     finally:
         close()
     print(f"Checking {schema}")

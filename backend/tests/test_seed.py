@@ -87,7 +87,7 @@ async def test_failed_seed_rolls_back_and_keeps_the_previous_data(engine, monkey
     before = await _dump(engine)
     broken = generate()
     broken["request"][0]["expert_id"] = 99999  # dangling FK
-    monkeypatch.setattr("app.seed.generate", lambda: broken)
+    monkeypatch.setattr("app.seed.generate", lambda me=None: broken)
     with pytest.raises(IntegrityError):
         await seed(engine)
     assert await _dump(engine) == before
@@ -229,3 +229,23 @@ def test_no_grants_for_sqlite_or_an_empty_role():
 
 async def test_seed_with_an_app_role_still_works_on_sqlite(engine):
     assert await seed(engine, app_role="some-role") == {n: len(r) for n, r in generate().items()}
+
+
+async def test_seed_with_me_stores_only_the_identity_difference(engine):
+    me = ("Test Person", "test.person@example.com")
+    expected = {name: len(rows) for name, rows in generate().items()}
+    assert await seed(engine, me=me) == expected  # counts unchanged
+    dumped = await _dump(engine)
+    plain = generate()
+    mine = dumped["consultant"][59]
+    assert (mine["id"], mine["name"], mine["email"]) == (60, "Test Person", me[1])
+    assert mine["office"] == plain["consultant"][59]["office"]
+    assert dumped["consultant"][:59] == plain["consultant"][:59]
+    assert dumped["consultant_skill"] == plain["consultant_skill"]
+    assert dumped["assignment"] == plain["assignment"]
+
+
+async def test_seeding_again_without_me_restores_the_canonical_identity(engine):
+    await seed(engine, me=("Test Person", "test.person@example.com"))
+    await seed(engine)
+    assert (await _dump(engine))["consultant"][59] == generate()["consultant"][59]

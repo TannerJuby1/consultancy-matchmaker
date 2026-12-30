@@ -143,6 +143,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/me/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My own consultant profile
+         * @description The caller is identified by the server-side identity only (the forwarded email, matched case-insensitively to a consultant); no id is accepted from the client.
+         */
+        get: operations["my_profile_api_me_profile_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects": {
         parameters: {
             query?: never;
@@ -240,6 +260,30 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AllocationMonthRead
+         * @description Summed allocation_pct of the assignments that overlap any day of one month.
+         */
+        AllocationMonthRead: {
+            /** Allocation Pct */
+            allocation_pct: number;
+            /** Month */
+            month: string;
+        };
+        /** AllocationRead */
+        AllocationRead: {
+            /**
+             * As Of
+             * Format: date
+             */
+            as_of: string;
+            /** Capacity Pct */
+            capacity_pct: number;
+            /** Current Allocation Pct */
+            current_allocation_pct: number;
+            /** Timeline */
+            timeline: components["schemas"]["AllocationMonthRead"][];
+        };
         /**
          * AssignmentRead
          * @description One of a consultant's assignments (names the project and its client).
@@ -440,6 +484,18 @@ export interface components {
              * @constant
              */
             status: "ok";
+        };
+        /**
+         * MeProfileRead
+         * @description The signed-in user's own consultant profile plus at-a-glance numbers.
+         */
+        MeProfileRead: {
+            allocation: components["schemas"]["AllocationRead"];
+            consultant: components["schemas"]["ConsultantDetailRead"];
+            /** Received Pending */
+            received_pending: number;
+            /** Sent Pending */
+            sent_pending: number;
         };
         /**
          * ProjectAssignmentRead
@@ -904,6 +960,65 @@ export interface operations {
             };
             /** @description Deployed without an identity header */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Database unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorRead"];
+                };
+            };
+        };
+    };
+    my_profile_api_me_profile_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-forwarded-email"?: string | null;
+                "x-forwarded-preferred-username"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeProfileRead"];
+                };
+            };
+            /** @description Deployed without an identity header */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorRead"];
+                };
+            };
+            /** @description No consultant has the caller's email */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

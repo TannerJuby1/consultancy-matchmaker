@@ -41,8 +41,10 @@ Today = Annotated[date, Depends(get_today)]
 # projects and requests. Identity is for display (`/me`); no per-user filtering is required.
 #
 # KNOWN ISSUE / TODO: the forwarded identity headers are trusted from the Databricks Apps proxy
-# and are NOT length- or charset-validated. TODO: cap their length and restrict characters
-# (return 401 on bad values) before this identity is used for anything beyond display.
+# and are NOT length- or charset-validated here (`/me` only displays them). The profile lookup
+# (`/me/profile`) validates its own input: a malformed or overlong email is "no match", never
+# queried. TODO: cap length and characters here too (401 on bad values) if the identity is used
+# for anything else.
 async def current_user(
     x_forwarded_email: Annotated[str | None, Header()] = None,
     x_forwarded_preferred_username: Annotated[str | None, Header()] = None,
@@ -58,7 +60,9 @@ async def current_user(
     if email is None and username is None:
         if settings.databricks_app_name:  # deployed: the proxy always sets identity
             raise HTTPException(status_code=401, detail="Authentication required")
-        return UserRead(email="dev@localhost", name="Local dev user", is_dev=True)
+        # Local dev only: SEED_ME_EMAIL (backend/.env) makes `make dev-api` show your own profile.
+        dev_email = settings.seed_me_email.strip() or "dev@localhost"
+        return UserRead(email=dev_email, name="Local dev user", is_dev=True)
     return UserRead(email=email, name=username or email or "", is_dev=False)
 
 
