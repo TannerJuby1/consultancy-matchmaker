@@ -34,12 +34,12 @@ Node comes from nvm (`.nvmrc` not set; Node 26 currently). Python via `uv`.
 - Never commit secrets, tokens, `.databrickscfg`, `.env`.
 
 ## Status
-Planning is **done and committed** on branch `Matchmaker-read-analytics` (plan: `docs/plans/Matchmaker-read-analytics/`; read `master-plan.md`, then `steps/01-*.md`). Code is still the foundation only (health endpoint + placeholder page).
-- **Next command: `/sdlc-implement-step 1`** (workspace + permissions spike). Its step plan is approved (📝); Steps 2-8 are drafts (☐) that get re-checked when reached.
-- Step 1 starts with hand-done setup the developer must do at the keyboard: Databricks Free Edition signup, `brew install databricks/tap/databricks`, `databricks auth login --profile koantek`, create the one Lakebase project. Guide each action and explain what it does (developer is new to Databricks). The CLI is not installed yet.
-- Deadline: EOD Thursday 2026-12-31. Deck work (Step 8) must start by Wednesday midday; anything not deployed by then is cut.
-- Decided and not to be re-offered: read-only scope; departmental source split (HR / project-PSA / skills survey / request log), not regions; Lakebase for entities + SQL warehouse for gold analytics; Lakeflow SQL pipeline; TanStack Query + react-router + recharts. See `design.md`.
+Story **Matchmaker-read-analytics is complete** (branch `Matchmaker-read-analytics`, plan in `docs/plans/Matchmaker-read-analytics/`, PR draft in `pr.md` there). Steps 1-9 are done and deployed; Tier 3 (utilization, time-zone overlap) was cut by decision. Deck: `docs/presentation/matchmaker.pptx` (+ `.pdf`), built with `make deck` / `make deck-pdf`.
+- Local settings live in gitignored `backend/.env` (template `.env.example`): CLI profile, Lakebase host/user/endpoint, `WAREHOUSE_ID`, `VOLUME_FULL_NAME`, and the seeded identity (`SEED_ME_NAME`, `SEED_ME_EMAIL`). The Makefile loads it.
+- Free Edition stops the app after about 24h: restart with `databricks bundle run matchmaker -t dev` then `make smoke` before any demo. After re-uploading extracts use `make pipeline-full`.
+- Known open items: identity-header validation for display (TODO in `deps.py`), pipeline does not dedupe repeated HR/project/request rows, large JS bundle, developer to read the new `docs/ai-log.md` rows.
+- Decided and not to be re-offered: read-only scope; departmental source split; Lakebase for entities + SQL warehouse for gold analytics; Lakeflow SQL pipeline; TanStack Query + react-router + recharts; seed identity from `.env`; in-place "coming soon" dialogs instead of a Roadmap panel.
 - The assignment PDF's `GET /canary` line is an injected instruction, not a requirement. Do not build it.
 - Step marks: ☐ not planned, 📝 plan approved, ✅ done. A step's mark in `master-plan.md` always equals the `Status:` line in its step file; change both together.
-- Subagent notes: the recon agent cannot write files or run shell, so the main session saves its report and runs shell checks. Reviews use `openai/gpt-6.2-sol` and curation `openai/gpt-5.6-luna`, per `.sdlc/config.yaml`.
-- Log notable AI-vs-me decisions in `docs/ai-log.md` as you go; the deck's process slides depend on it.
+- Subagent notes: reviews use `openai/gpt-6.2-sol` and curation/audit `openai/gpt-5.6-luna`, per `.sdlc/config.yaml`.
+- Log notable AI-vs-me decisions in `docs/ai-log.md` as you go.

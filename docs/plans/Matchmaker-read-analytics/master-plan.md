@@ -7,7 +7,7 @@ epic_step:
 skip: []
 ---
 # MasterPlan: Matchmaker-read-analytics
-Status: approved
+Status: complete
 
 ## Summary
 A read-only Skill & Knowledge Matchmaker on Databricks Free Edition: Lakebase-backed discovery app (Tier 1), Lakeflow pipeline over four departmental extracts with warehouse analytics (Tier 2), stretch analytics (Tier 3), and a customer-style deck. See `intent.md`, `design.md`, `spec.md`.
