@@ -40,5 +40,6 @@ If you re-upload changed files, run `make pipeline-full` (= `databricks bundle r
 
 ## Presentation deck
 `make deck` rebuilds `docs/presentation/matchmaker.pptx` from the text in `scripts/deck_content.py` (layout in `scripts/build_deck.py`, python-pptx as a dev dependency). Screenshots go in `docs/presentation/screenshots/` (see the README there); a missing one shows a grey placeholder.
+`make deck-pdf` rebuilds the deck and then exports `docs/presentation/matchmaker.pdf` with LibreOffice (`soffice --headless`; install with `brew install --cask libreoffice`; it prints a clear message if `soffice` is missing). The PDF is tracked in git next to the .pptx.
 
 See `AGENTS.md` for layout and rules, `docs/brief.md` for the assignment.

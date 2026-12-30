@@ -10,6 +10,7 @@ when docs/presentation/screenshots/<key>.png exists, and otherwise a grey, clear
 
 from __future__ import annotations
 
+import io
 import sys
 from pathlib import Path
 
@@ -255,21 +256,45 @@ def add_table(
     return shape
 
 
-def add_shot(slide, key: str, x: float, y: float, w: float, h: float, shots_dir: Path) -> None:
-    """The real screenshot, scaled to fit with its aspect ratio kept, or a labelled grey box."""
+def fitted_size(key: str, w: float, h: float, shots_dir: Path,
+                crop: tuple[float, float, float, float] | None = None) -> tuple[float, float]:
+    """The size (inches) the screenshot will be drawn at inside a w x h box."""
+    path = shots_dir / f"{key}.png"
+    if not path.exists():
+        return w, h
+    with Image.open(path) as img:
+        iw, ih = img.size
+    if crop:
+        iw, ih = (crop[2] - crop[0]) * iw, (crop[3] - crop[1]) * ih
+    scale = min(w / iw, h / ih)
+    return iw * scale, ih * scale
+
+
+def add_shot(slide, key: str, x: float, y: float, w: float, h: float, shots_dir: Path,
+             crop: tuple[float, float, float, float] | None = None,
+             center: bool = False) -> tuple[float, float, float, float]:
+    """The screenshot, cropped (pixels really removed) and scaled to fit the box with its aspect
+    ratio kept, or a labelled grey box. Returns the drawn (x, y, w, h)."""
     path = shots_dir / f"{key}.png"
     if path.exists():
         with Image.open(path) as img:
+            img.load()
+            if crop:
+                iw0, ih0 = img.size
+                left, top, right, bottom = crop
+                img = img.crop((round(left * iw0), round(top * ih0), round(right * iw0),
+                                round(bottom * ih0)))
             iw, ih = img.size
+            buf = io.BytesIO()
+            img.save(buf, format="PNG")
         scale = min(w / iw, h / ih)
         pw, ph = iw * scale, ih * scale
-        pic = slide.shapes.add_picture(
-            str(path), Inches(x + (w - pw) / 2), Inches(y + (h - ph) / 2), Inches(pw), Inches(ph)
-        )
+        px, py = (x + (w - pw) / 2 if center else x), y
+        pic = slide.shapes.add_picture(buf, Inches(px), Inches(py), Inches(pw), Inches(ph))
         pic.name = f"shot-{key}"
         pic.line.color.rgb = rgb(MUTED)
         pic.line.width = Pt(0.75)
-        return
+        return px, py, pw, ph
     desc = content.SCREENSHOTS[key]
     add_box(
         slide,
@@ -290,6 +315,7 @@ def add_shot(slide, key: str, x: float, y: float, w: float, h: float, shots_dir:
         anchor=MSO_ANCHOR.MIDDLE,
         space_after=6,
     )
+    return x, y, w, h
 
 
 # ---------------------------------------------------------------- slide scaffolding
@@ -500,19 +526,36 @@ def s_decision(d: Deck, c: dict) -> None:
     d.number(s)
 
 
-def s_shots(d: Deck, c: dict) -> None:
+def s_hero(d: Deck, c: dict) -> None:
+    """One large screenshot on the left, a short callout column on the right."""
     s = d.new_slide(c["title"], c["notes"])
-    add_text(s, "intro", M, TOP, CW, 0.3, [c["intro"]], size=16, color=MUTED)
-    shots = c["shots"]
-    n = len(shots)
-    gap = 0.3
-    w = (CW - gap * (n - 1)) / n
-    box_h = 3.1 if n == 3 else 3.4
-    for i, shot in enumerate(shots):
-        x = M + i * (w + gap)
-        add_text(s, f"step-{i}", x, 1.95, w, 0.3, [shot["step"]], size=16, bold=True, color=TEAL)
-        add_shot(s, shot["key"], x, 2.35, w, box_h, d.shots_dir)
-        add_text(s, f"caption-{i}", x, 2.35 + box_h + 0.15, w, 0.9, [shot["caption"]], size=14)
+    _, _, pw, ph = add_shot(s, c["key"], M, TOP, 8.9, 5.0, d.shots_dir, c.get("crop"))
+    cx = M + pw + 0.3
+    cw = M + CW - cx
+    paras = [{"text": c["label"], "bold": True, "size": 18, "color": TEAL, "space_after": 10}]
+    paras += [{"text": t, "size": 16, "bullet": True, "space_after": 10} for t in c["callouts"]]
+    add_text(s, "callouts", cx, TOP, cw, 5.0, paras, size=16)
+    d.number(s)
+
+
+def s_wide(d: Deck, c: dict) -> None:
+    """A wide screenshot across the slide, with callout cards underneath."""
+    s = d.new_slide(c["title"], c["notes"])
+    crop = c.get("crop")
+    _, ph = fitted_size(c["key"], CW, c["image_h"], d.shots_dir, crop)
+    card_h = c.get("card_h", 1.45)
+    top = TOP + max(0.0, (BOTTOM - TOP - ph - 0.25 - card_h) / 2)  # centre the block vertically
+    add_shot(s, c["key"], M, top, CW, c["image_h"], d.shots_dir, crop, center=True)
+    y = top + ph + 0.25
+    n = len(c["callouts"])
+    w = (CW - 0.2 * (n - 1)) / n
+    for i, callout in enumerate(c["callouts"]):
+        if isinstance(callout, str):  # a single caption line
+            add_box(s, f"callout-{i}", M, y, w, card_h, ACCENT_TINT, paras=[callout], size=14,
+                    anchor=MSO_ANCHOR.MIDDLE)  # fmt: skip
+        else:
+            card(s, f"callout-{i}", M + i * (w + 0.2), y, w, card_h, callout[0], callout[1],
+                 fill=ACCENT_TINT, head_size=18, body_size=16)  # fmt: skip
     d.number(s)
 
 
@@ -719,11 +762,11 @@ def s_system(d: Deck, c: dict) -> None:
             paras=[{"text": c["bundle"][0], "bold": True, "size": 14, "space_after": 3},
                    {"text": c["bundle"][1], "size": 14}])  # fmt: skip
     add_arrow(s, "browser-to-app", 2.0, 3.25, 3.4, 3.25)
-    label(s, "browser-app", 2.0, 3.32, 1.4, 0.65, lab["browser_app"])
+    label(s, "browser-app", 2.07, 3.32, 1.3, 0.65, lab["browser_app"])
     add_arrow(s, "app-to-lakebase", 6.6, 1.925, 8.0, 1.925)
-    label(s, "app-lakebase", 6.68, 1.98, 1.4, 0.65, lab["app_lakebase"])
+    label(s, "app-lakebase", 6.68, 1.98, 1.25, 0.8, lab["app_lakebase"])
     add_arrow(s, "app-to-warehouse", 6.6, 3.275, 8.0, 3.275)
-    label(s, "app-warehouse", 6.68, 3.33, 1.4, 0.65, lab["app_warehouse"])
+    label(s, "app-warehouse", 6.68, 3.33, 1.25, 0.65, lab["app_warehouse"])
     add_arrow(s, "warehouse-to-gold", 10.4, 3.75, 10.4, 4.1)
     label(s, "warehouse-gold", 10.5, 3.78, 0.9, 0.3, lab["warehouse_gold"])
     add_arrow(s, "pipeline-to-gold", 11.78, 5.3, 11.78, 4.95, ACCENT)
@@ -731,7 +774,7 @@ def s_system(d: Deck, c: dict) -> None:
     add_arrow(s, "volume-to-pipeline", 10.1, 5.95, 10.73, 5.95, ACCENT)
     label(s, "volume-pipeline", 10.1, 5.62, 0.63, 0.3, lab["volume_pipeline"], PP_ALIGN.CENTER)
     add_arrow(s, "app-to-volume", 6.6, 4.85, 8.0, 5.55)
-    label(s, "app-volume", 6.68, 4.1, 1.3, 0.65, lab["app_volume"])
+    label(s, "app-volume", 6.68, 4.05, 1.25, 0.8, lab["app_volume"])
     add_arrow(s, "bundle-to-app", 5.0, 5.45, 5.0, 5.1, ACCENT, dash=True)
     label(s, "bundle-app", 5.1, 5.15, 0.9, 0.3, lab["bundle_app"])
     add_arrow(s, "bundle-to-volume", 6.6, 6.05, 8.0, 6.05, ACCENT, dash=True)
@@ -913,7 +956,7 @@ def s_requirements(d: Deck, c: dict) -> None:
 
 KINDS = {
     "title": s_title, "problem": s_problem, "goals": s_goals, "architecture": s_architecture,
-    "process": s_process, "decision": s_decision, "shots": s_shots, "cuts": s_cuts,
+    "process": s_process, "decision": s_decision, "hero": s_hero, "wide": s_wide, "cuts": s_cuts,
     "next": s_next, "divider": s_divider, "ui_map": s_ui_map, "erd": s_erd, "api": s_api,
     "system": s_system, "chain": s_chain, "stages": s_stages,
     "stage_bronze": s_stage_bronze, "stage_silver": s_stage_silver,

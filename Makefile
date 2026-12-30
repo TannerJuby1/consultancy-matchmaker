@@ -3,7 +3,7 @@
 -include backend/.env
 export DATABRICKS_CONFIG_PROFILE
 
-.PHONY: dev-api dev-ui test lint build deploy validate seed api-types smoke extracts upload-extracts pipeline pipeline-full verify-silver deck
+.PHONY: dev-api dev-ui test lint build deploy validate seed api-types smoke extracts upload-extracts pipeline pipeline-full verify-silver deck deck-pdf
 dev-api:  ; cd backend && uv run uvicorn app.main:app --reload --port 8000
 dev-ui:   ; cd frontend && npm run dev
 test:     ; cd backend && uv run pytest -q && cd ../frontend && npm test
@@ -34,4 +34,8 @@ pipeline-full: ; databricks bundle run matchmaker_pipeline -t dev --full-refresh
 verify-silver: ; cd backend && uv run python ../scripts/verify_silver.py
 # Rebuild docs/presentation/matchmaker.pptx from scripts/deck_content.py (missing screenshots become placeholders).
 deck:     ; cd backend && uv run python ../scripts/build_deck.py
+# Export the deck to PDF with LibreOffice (macOS: brew install --cask libreoffice).
+deck-pdf: deck
+	@command -v soffice >/dev/null 2>&1 || { echo "soffice not found: install LibreOffice (brew install --cask libreoffice) and run make deck-pdf again."; exit 1; }
+	soffice --headless --convert-to pdf --outdir docs/presentation docs/presentation/matchmaker.pptx
 api-types: ; cd backend && uv run python -m app.export_openapi && cd ../frontend && npm run gen:api

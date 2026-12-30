@@ -307,70 +307,175 @@ MAIN = [
         ),
     },
     {
-        "kind": "shots",
-        "title": "Walkthrough: finding an expert",
-        "intro": "A consultant on one project needs help from another.",
-        "shots": [
-            {
-                "key": "04-discover-search",
-                "step": "1. Search by skill",
-                "caption": "Filter by skill, minimum level, office, availability or name.",
-            },
-            {
-                "key": "05-consultant-profile",
-                "step": "2. Open a profile",
-                "caption": "Skills with level and years, projects, and requests.",
-            },
-            {
-                "key": "03-coming-soon-dialog",
-                "step": "3. Ask for a session",
-                "caption": "Request buttons open a “coming soon” note. Nothing is saved.",
-            },
+        "kind": "hero",
+        "title": "Finding an expert: search",
+        "key": "04-discover-search",
+        "crop": (0.0, 0.04, 0.40, 0.56),
+        "label": "A consultant needs help",
+        "callouts": [
+            "Filter by skill, minimum level, office and availability, or search by name.",
+            "60 consultants, each listed with their skills and levels.",
+            "Every result has a Request a session button.",
         ],
         "notes": (
-            "Tell it as a story: a consultant needs someone strong in a skill. Step 1: search "
-            "by skill and minimum level, and narrow by office or availability. Step 2: open a "
-            "profile to see skills (with years of experience), current projects and past "
-            "requests. Step 3: press the request button; today it opens a 'coming soon' note.\n"
+            "Tell it as a story: a consultant on one project needs someone strong in a skill. "
+            "Step 1 is Discover: pick a skill and a minimum level, narrow by office or "
+            "availability, or type a name. Each result shows the person, their office, whether "
+            "they are available, and their skills with a level out of 5.\n"
             "Every number on screen comes from the database, not hand-typed.\n"
-            "Likely question: 'What if the database is asleep?' On the free tier it sleeps when "
-            "idle, so the first request can be slow; the app shows a 'waking up' message "
-            "instead of an error."
+            "Likely questions: 'What does the number after a skill mean?' Proficiency from 1 "
+            "(beginner) to 5 (expert). 'What if the database is asleep?' On the free tier it "
+            "sleeps when idle, so the first request can be slow; the app shows a 'waking up' "
+            "message instead of an error."
         ),
     },
     {
-        "kind": "shots",
-        "title": "Home and analytics",
-        "intro": "Home is personal; Analytics is for everyone.",
-        "shots": [
-            {
-                "key": "01-home",
-                "step": "Home",
-                "caption": "The signed-in consultant's skills, projects, requests sent and "
-                "waiting.",
-            },
-            {
-                "key": "02-allocation-chart",
-                "step": "Allocation",
-                "caption": "How busy they are: 6 months back through 5 ahead.",
-            },
-            {
-                "key": "08-analytics",
-                "step": "Analytics",
-                "caption": "Skill coverage by office, demand versus supply, who asks whom.",
-            },
+        "kind": "hero",
+        "title": "Finding an expert: open a profile",
+        "key": "05-consultant-profile",
+        "crop": (0.0, 0.04, 0.53, 0.48),
+        "label": "What the profile shows",
+        "callouts": [
+            "Skills with a level out of 5 and years of experience.",
+            "Assignments: the projects and clients they work on.",
+            "Below it: requests made and received.",
         ],
         "notes": (
-            "Home shows the signed-in consultant: their skills, projects, requests they sent and "
-            "requests waiting for them, plus an allocation timeline (requirement R12).\n"
-            "Analytics has three charts built from the gold tables in the warehouse (R9): which "
-            "skills each office covers, requests versus the people who could answer them "
-            "(supply counts anyone at level 3 or higher), and which office asks which.\n"
+            "Step 2: open a profile. You see the person's office and time zone, their skills "
+            "(level out of 5 and years of experience), and the projects they are assigned to "
+            "with role, dates and allocation. Below the part shown here are the requests they "
+            "have made and received.\n"
+            "This is the Share job from the brief: skills made visible across islands.\n"
+            "Likely question: 'Is 'fully booked' a problem?' It only means their assignments "
+            "cover 100% of today; they can still be asked."
+        ),
+    },
+    {
+        "kind": "hero",
+        "title": "Finding an expert: ask for a session",
+        "key": "03-coming-soon-dialog",
+        "crop": (0.20, 0.30, 0.70, 0.66),
+        "label": "Read-only today",
+        "callouts": [
+            "The Request a session button opens a short note.",
+            "It says coming soon: the app is read-only, so nothing was changed.",
+            "The same note opens from every write action.",
+        ],
+        "notes": (
+            "Step 3: ask for a session. Today the button opens a note instead of sending "
+            "anything: 'Coming soon. This app is read-only today, so nothing was changed.' "
+            "That is decision 1: the read side of every job is real, the write side is on the "
+            "roadmap.\n"
+            "The page behind the note is greyed out but still readable.\n"
+            "Likely question: 'So the whole story ends at a dialog?' Yes, on purpose: the "
+            "value shown is finding the right person; sending the request is the first item "
+            "in next steps."
+        ),
+    },
+    {
+        "kind": "hero",
+        "title": "Home: my skills, projects, requests",
+        "key": "01-home",
+        "crop": (0.0, 0.0, 0.60, 0.62),
+        "label": "Personal Home",
+        "callouts": [
+            "Cards: skills, active projects, requests sent and waiting, current allocation.",
+            "My skills with level and years.",
+            "Below: my projects and the requests I sent and received.",
+        ],
+        "notes": (
+            "Home shows the signed-in consultant: counts for skills, active projects, requests "
+            "sent that are pending, requests waiting for them, and current allocation, then "
+            "their skills, projects and requests (requirement R12). The greeting uses the "
+            "presenter's own name; all other data is fictional.\n"
             "Likely questions: 'How does Home know who I am?' Databricks adds the signed-in "
-            "email to every request; the app matches it to a consultant. The demo identity is "
-            "seeded from a private local file, never from git; all the data is fictional, but "
-            "the profile on Home uses my own name. 'Is the chart trustworthy?' "
-            "Each chart has a 'show data as a table' view that matches the SQL editor."
+            "email to every request and the app matches it to a consultant. The demo identity "
+            "is seeded from a private local file, never from git."
+        ),
+    },
+    {
+        "kind": "wide",
+        "title": "Home: how busy am I",
+        "key": "02-allocation-chart",
+        "crop": (0.0, 0.32, 0.78, 0.95),
+        "image_h": 3.7,
+        "card_h": 1.3,
+        "callouts": [
+            ("What it shows", "Allocation per month, from 6 months back to 5 months ahead."),
+            ("How to read it", "100% is full time; above the dashed line you are over-booked."),
+            ("Where it comes from", "The allocation block of the personal profile route."),
+        ],
+        "notes": (
+            "The allocation chart adds up the allocation of every assignment that overlaps "
+            "each month: 75% for part of the year, then 100% once the second project starts. "
+            "The timeline runs six months back through five ahead of today's month.\n"
+            "It comes from /api/me/profile, which returns the allocation with an as-of date "
+            "so the page and the server agree on 'today'.\n"
+            "Likely question: 'Why are the last three months empty?' No assignment covers "
+            "them yet."
+        ),
+    },
+    {
+        "kind": "wide",
+        "title": "Analytics: skill coverage by office",
+        "key": "08-analytics",
+        "crop": (0.0, 0.075, 1.0, 0.335),
+        "image_h": 2.9,
+        "callouts": [
+            ("What it shows", "Consultants who list each skill, split by office."),
+            ("Colours", "US is blue and India is orange. Location means office."),
+            ("Data", "Gold table gold_skill_coverage, read through the SQL warehouse."),
+        ],
+        "notes": (
+            "First of three analytics charts (requirement R9). For each skill, how many "
+            "consultants list it in each office. Blue is the US, orange is India.\n"
+            "It is built from the gold_skill_coverage table in the warehouse; the page also "
+            "has a 'show data as a table' view for exact values.\n"
+            "Likely question: 'Why does it matter?' It shows where a skill exists in only one "
+            "office, which matters for time zones: Arizona and Hyderabad are about 12 hours "
+            "apart."
+        ),
+    },
+    {
+        "kind": "wide",
+        "title": "Analytics: demand versus supply",
+        "key": "08-analytics",
+        "crop": (0.0, 0.385, 1.0, 0.662),
+        "image_h": 2.9,
+        "callouts": [
+            ("Red", "Requests made for the skill, all 120 requests counted."),
+            ("Green", "Supply: consultants with proficiency 3 or higher."),
+            ("Reading it", "Where red is taller than green, requests outnumber the people "
+             "who could answer."),
+        ],
+        "notes": (
+            "Second chart: for each skill, the number of requests (red) against the number "
+            "of consultants with proficiency 3 or higher (green). Demand counts every seeded "
+            "request.\n"
+            "It comes from gold_skill_demand_supply.\n"
+            "Likely question: 'Why level 3?' It is the definition chosen for supply: someone "
+            "at level 3 or more can reasonably help; the definition is in the design notes "
+            "and in the gold SQL."
+        ),
+    },
+    {
+        "kind": "wide",
+        "title": "Analytics: who asks whom across offices",
+        "key": "08-analytics",
+        "crop": (0.0, 0.665, 1.0, 0.97),
+        "image_h": 3.1,
+        "callouts": [
+            ("What it shows", "Requests from the requester's office to the expert's office."),
+            ("Colours", "Each bar is split by status: accepted, completed, declined, open."),
+            ("Data", "Every request is counted: 120 in total (gold_collab_flow)."),
+        ],
+        "notes": (
+            "Third chart: collaboration flow. Each bar is a pair: requester office to expert "
+            "office (India to India, India to US, US to India, US to US), split by request "
+            "status. The bars add up to all 120 requests.\n"
+            "It comes from gold_collab_flow, which has 16 rows: office pair by status.\n"
+            "Likely question: 'What would you do with this?' See whether cross-office help "
+            "actually happens, and whether requests across the time-zone gap get answered."
         ),
     },
     {
@@ -947,7 +1052,7 @@ TECH = [
             ("Pagination", "Pages of results"),
             ("RequestsTable", "Home, profile, Requests"),
             ("Section", "Titled block"),
-            ("ComingSoonButton", "Opens the dialog"),
+            ("Coming-soon button", "Opens the dialog"),
             ("EmptyPage", "Nothing here yet"),
             ("ChartBody", "Chart, caption, data table"),
         ],
@@ -1028,8 +1133,9 @@ BACKUP = [
         "kind": "divider",
         "title": "Backup: evidence and process",
         "items": [
-            "Pipeline in Databricks",
-            "More screens",
+            "Pipeline graph",
+            "silver_rejects in the Catalog",
+            "More screens: project, requests",
             "Security and testing",
             "Review loop in numbers",
             "Where AI helped, where I intervened",
@@ -1037,55 +1143,81 @@ BACKUP = [
         ],
         "notes": (
             "Divider: everything after this slide is supporting evidence: the pipeline as seen "
-            "in Databricks, the other two screens, security and testing, the review loop in "
-            "numbers, the AI-versus-me table and the full requirement list. The architecture, "
+            "in Databricks, the project and requests screens, security and testing, the review "
+            "loop in numbers, the AI-versus-me table and the full requirement list. The "
+            "architecture, "
             "data model, API and UI are in the technical deep dive before this."
         ),
     },
     {
-        "kind": "shots",
-        "title": "Pipeline in Databricks",
-        "intro": "The same pipeline as seen in the workspace.",
-        "shots": [
-            {
-                "key": "09-pipeline-graph",
-                "step": "Pipeline graph",
-                "caption": "Bronze to silver to gold, all tables completed.",
-            },
-            {
-                "key": "10-silver-rejects",
-                "step": "silver_rejects",
-                "caption": "The 8 requests that name an unknown requester or expert.",
-            },
+        "kind": "wide",
+        "title": "Pipeline in Databricks: the graph",
+        "key": "09-pipeline-graph",
+        "crop": None,
+        "image_h": 4.5,
+        "card_h": 0.45,
+        "callouts": [
+            "The graph after a run: four bronze, nine silver and three gold tables, built from "
+            "files in the volume.",
         ],
         "notes": (
-            "Show the lineage graph (every table green after the run) and the rejects table. "
+            "The pipeline as Databricks draws it after a run: raw files on the left, bronze "
+            "tables, the silver layer in the middle and the three gold tables on the right. "
             "The graph is what a non-technical audience can follow: raw to clean to summary.\n"
-            "The rejects are the point: bad rows are kept, labelled with a reason, and counted "
-            "instead of silently disappearing.\n"
+            "Likely question: 'Who draws this?' Databricks, automatically, from the SQL "
+            "statements: that is the lineage view."
+        ),
+    },
+    {
+        "kind": "hero",
+        "title": "Pipeline in Databricks: silver_rejects",
+        "key": "10-silver-rejects",
+        "crop": (0.275, 0.262, 0.62, 0.53),
+        "label": "The 8 rejects",
+        "callouts": [
+            "Requests that name a person missing from the HR roster.",
+            "The reason column says unknown_requester or unknown_expert.",
+            "The raw ids are kept as exported, so someone can fix the source.",
+        ],
+        "notes": (
+            "The silver_rejects table in the Catalog explorer: eight requests, each with a "
+            "reason. They are kept instead of silently disappearing. The screenshot is "
+            "cropped to hide the file-path column and the workspace's schema name.\n"
             "Likely question: 'Who fixes the rejects?' In a real firm, the owner of the "
             "request-log system; here they show that the checks work."
         ),
     },
     {
-        "kind": "shots",
-        "title": "More screens: projects and requests",
-        "intro": "The other two read views.",
-        "shots": [
-            {
-                "key": "06-projects",
-                "step": "Projects",
-                "caption": "Projects, their client and team.",
-            },
-            {
-                "key": "07-requests",
-                "step": "Requests",
-                "caption": "Filter requests by status and kind.",
-            },
+        "kind": "hero",
+        "title": "More screens: a project",
+        "key": "06-projects",
+        "crop": (0.0, 0.03, 0.62, 0.72),
+        "label": "Project detail",
+        "callouts": [
+            "The client and how many people are on the team.",
+            "Each person's role and dates.",
+            "Names link to the consultant profiles.",
         ],
         "notes": (
-            "The remaining two views from requirement R2. Projects lists the 40 projects with a "
-            "detail page for each; Requests lists the 120 requests and filters by status "
+            "A project page from requirement R2: client, team size and the team with role "
+            "and dates. The projects list has 40 projects; each opens a page like this.\n"
+            "Likely question: 'What is allocation?' The share of a person's time on the "
+            "project; the column is to the right of this crop."
+        ),
+    },
+    {
+        "kind": "hero",
+        "title": "More screens: requests",
+        "key": "07-requests",
+        "crop": (0.0, 0.047, 0.55, 0.525),
+        "label": "All requests",
+        "callouts": [
+            "120 requests, filtered by status and kind.",
+            "Skill, kind (session or review) and status on every row.",
+            "Requester names link to their profiles.",
+        ],
+        "notes": (
+            "The Requests page from requirement R2: all 120 requests with filters for status "
             "(open, accepted, completed, declined) and kind (session or review).\n"
             "Likely question: 'Is a review the same as a session?' No: a session is a "
             "knowledge-sharing call; a review is a technical review of someone's work."

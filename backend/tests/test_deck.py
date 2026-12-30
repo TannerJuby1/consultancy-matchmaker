@@ -63,6 +63,21 @@ def prs(deck_path: Path) -> Presentation:
     return Presentation(str(deck_path))
 
 
+@pytest.fixture(scope="module", params=["placeholders", "real screenshots"])
+def deck_variant(request, tmp_path_factory: pytest.TempPathFactory) -> Presentation:
+    """The deck built without screenshots and with the real ones in docs/presentation."""
+    out = tmp_path_factory.mktemp("variant") / "matchmaker.pptx"
+    if request.param == "placeholders":
+        build_deck.build(out, screenshots_dir=tmp_path_factory.mktemp("none"))
+    else:
+        missing = [k for k in deck_content.SCREENSHOTS
+                   if not (build_deck.DEFAULT_SHOTS / f"{k}.png").exists()]
+        if missing:
+            pytest.skip(f"screenshots not taken yet: {missing}")
+        build_deck.build(out)
+    return Presentation(str(out))
+
+
 def slide_title(slide) -> str:
     return slide.shapes.title.text_frame.text if slide.shapes.title is not None else ""
 
@@ -89,8 +104,9 @@ def test_main_technical_and_backup_sections_exist_in_order(prs):
     tech = [i for i, t in enumerate(titles) if t == "Technical deep dive"]
     backup = [i for i, t in enumerate(titles) if t.startswith("Backup")]
     assert len(tech) == 1 and len(backup) == 1
-    # 13 main slides, then the technical divider and slides, then the backup divider and slides.
-    assert tech[0] == len(deck_content.MAIN) == 13
+    # Main slides, then the technical divider and slides, then the backup divider and slides.
+    assert tech[0] == len(deck_content.MAIN)
+    assert 13 <= len(deck_content.MAIN) <= 22  # the walkthrough slides grew the main deck
     assert backup[0] == tech[0] + len(deck_content.TECH)
     assert len(titles) == len(deck_content.MAIN) + len(deck_content.TECH) + len(
         deck_content.BACKUP
@@ -283,7 +299,8 @@ def test_every_requirement_and_cut_item_is_named(prs):
         assert item.lower() in text.lower(), f"cut item missing: {item}"
 
 
-def test_every_slide_has_speaker_notes(prs):
+def test_every_slide_has_speaker_notes(deck_variant):
+    prs = deck_variant
     for i, slide in enumerate(prs.slides, start=1):
         assert slide.has_notes_slide, f"slide {i} has no notes"
         assert len(slide.notes_slide.notes_text_frame.text.strip()) >= 80, f"slide {i} notes thin"
@@ -306,19 +323,45 @@ def test_every_screenshot_slot_is_a_placeholder_when_the_file_is_missing(prs):
     assert pictures == []
 
 
-def test_a_real_screenshot_replaces_its_placeholder_and_keeps_aspect_ratio(tmp_path):
+def test_a_real_screenshot_replaces_its_placeholder_and_is_really_cropped(tmp_path):
     shots = tmp_path / "shots"
     shots.mkdir()
-    Image.new("RGB", (1600, 800), "white").save(shots / "01-home.png")  # 2:1
+    for name in ["01-home", "09-pipeline-graph"]:
+        Image.new("RGB", (1600, 800), "white").save(shots / f"{name}.png")  # 2:1
     out = tmp_path / "d.pptx"
     build_deck.build(out, screenshots_dir=shots)
     deck = Presentation(str(out))
     text = "\n".join(slide_text(s) for s in deck.slides)
     assert "Screenshot needed: 01-home" not in text
     assert "Screenshot needed: 02-allocation-chart" in text  # others still placeholders
-    pics = [sh for s in deck.slides for sh in s.shapes if sh.name == "shot-01-home"]
-    assert len(pics) == 1
-    assert pics[0].width / pics[0].height == pytest.approx(2.0, abs=0.01)
+    (home,) = [sh for s in deck.slides for sh in s.shapes if sh.name == "shot-01-home"]
+    (graph,) = [sh for s in deck.slides for sh in s.shapes if sh.name == "shot-09-pipeline-graph"]
+    left, top, right, bottom = next(
+        c["crop"] for c in deck_content.MAIN if c.get("key") == "01-home"
+    )
+    # the embedded pixels are the crop (the rest is gone from the file), and nothing is stretched
+    assert home.image.size == (round(right * 1600) - round(left * 1600),
+                               round(bottom * 800) - round(top * 800))
+    assert home.width / home.height == pytest.approx(home.image.size[0] / home.image.size[1],
+                                                     abs=0.01)
+    assert graph.image.size == (1600, 800)
+    assert graph.width / graph.height == pytest.approx(2.0, abs=0.01)
+
+
+def test_all_ten_screenshots_are_real_cropped_and_large(deck_variant):
+    pictures = [sh for s in deck_variant.slides for sh in s.shapes if sh.shape_type == 13]
+    text = "\n".join(slide_text(s) for s in deck_variant.slides)
+    if "Screenshot needed" in text:
+        assert pictures == []  # the placeholder variant
+        return
+    keys = {sh.name.removeprefix("shot-") for sh in pictures}
+    assert keys == set(deck_content.SCREENSHOTS)
+    for sh in pictures:
+        assert Emu(sh.width).inches >= 6.5, sh.name  # big enough to read at slide scale
+    # the Catalog screenshot is cropped so the personal schema name and file paths are not in
+    # the file at all: only a narrow slice of the original width is embedded
+    rejects = next(sh for sh in pictures if sh.name == "shot-10-silver-rejects")
+    assert rejects.image.size[0] < 0.4 * 1911
 
 
 def test_privacy_and_identity_wording(prs):
@@ -340,7 +383,8 @@ def test_no_email_like_strings(prs):
         assert not EMAIL.search(slide_text(slide, notes=True)), f"email-like text on slide {i}"
 
 
-def test_titles_share_one_position_and_size(prs):
+def test_titles_share_one_position_and_size(deck_variant):
+    prs = deck_variant
     kinds = [s["kind"] for s in deck_content.MAIN + deck_content.TECH + deck_content.BACKUP]
     boxes = set()
     for slide, kind in zip(prs.slides, kinds, strict=True):
@@ -353,7 +397,8 @@ def test_titles_share_one_position_and_size(prs):
     assert len(boxes) == 1
 
 
-def test_fonts_are_safe_and_sizes_legible(prs):
+def test_fonts_are_safe_and_sizes_legible(deck_variant):
+    prs = deck_variant
     for i, slide in enumerate(prs.slides, start=1):
         for shape in slide.shapes:
             frames = []
@@ -368,14 +413,16 @@ def test_fonts_are_safe_and_sizes_legible(prs):
                         assert r.font.size is not None and r.font.size.pt >= 10, (i, r.text)
 
 
-def test_text_fits_inside_its_shape(prs):
+def test_text_fits_inside_its_shape(deck_variant):
+    prs = deck_variant
     problems = []
     for i, slide in enumerate(prs.slides, start=1):
         problems += [f"slide {i}: {p}" for p in deck_fit.overflows(slide)]
     assert problems == []
 
 
-def test_everything_stays_inside_the_margins(prs):
+def test_everything_stays_inside_the_margins(deck_variant):
+    prs = deck_variant
     margin = Emu(int(0.5 * 914400 - 9144)).inches  # 0.5 in minus 0.01 in tolerance
     right = Emu(prs.slide_width).inches - margin
     bottom = Emu(prs.slide_height).inches - margin
@@ -387,7 +434,8 @@ def test_everything_stays_inside_the_margins(prs):
             assert Emu(sh.top + sh.height).inches <= bottom, (i, sh.name, "bottom")
 
 
-def test_every_slide_has_a_visual_element(prs):
+def test_every_slide_has_a_visual_element(deck_variant):
+    prs = deck_variant
     for i, slide in enumerate(prs.slides, start=1):
         visuals = [
             sh

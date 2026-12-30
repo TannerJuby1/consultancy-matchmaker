@@ -30,4 +30,6 @@ behind the Databricks login, so you take them yourself), save them here as `.png
 | `09-pipeline-graph.png` | Databricks workspace > Jobs & Pipelines > the matchmaker pipeline (the Lakeflow pipeline created by the bundle), graph view after a successful run | The whole graph: four bronze tables, the silver tables including `silver_rejects`, and the three gold tables, all showing as completed. |
 | `10-silver-rejects.png` | Workspace > Catalog > the bundle's schema > `silver_rejects`, sample data tab (or run `SELECT * FROM silver_rejects` in the SQL editor) | The 8 rows with their reject reason (`unknown_requester` or `unknown_expert`). |
 
+The deck embeds only a cropped region of each file (the crop box is in `scripts/deck_content.py`) and removes the rest of the pixels from the .pptx. Keep the crops tight for `10-silver-rejects`: the full image shows the workspace's personal schema name in the breadcrumb and the `_source_file` column. `09-pipeline-graph` shows only a truncated volume path.
+
 If a file is not a `.png` the deck will not pick it up; convert it first.
