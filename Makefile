@@ -3,7 +3,7 @@
 -include backend/.env
 export DATABRICKS_CONFIG_PROFILE
 
-.PHONY: dev-api dev-ui test lint build deploy validate seed api-types smoke extracts upload-extracts pipeline pipeline-full verify-silver
+.PHONY: dev-api dev-ui test lint build deploy validate seed api-types smoke extracts upload-extracts pipeline pipeline-full verify-silver deck
 dev-api:  ; cd backend && uv run uvicorn app.main:app --reload --port 8000
 dev-ui:   ; cd frontend && npm run dev
 test:     ; cd backend && uv run pytest -q && cd ../frontend && npm test
@@ -32,4 +32,6 @@ pipeline: ; databricks bundle run matchmaker_pipeline -t dev
 # Use after re-uploading extracts: Auto Loader does not re-read overwritten files.
 pipeline-full: ; databricks bundle run matchmaker_pipeline -t dev --full-refresh-all
 verify-silver: ; cd backend && uv run python ../scripts/verify_silver.py
+# Rebuild docs/presentation/matchmaker.pptx from scripts/deck_content.py (missing screenshots become placeholders).
+deck:     ; cd backend && uv run python ../scripts/build_deck.py
 api-types: ; cd backend && uv run python -m app.export_openapi && cd ../frontend && npm run gen:api

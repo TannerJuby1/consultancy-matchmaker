@@ -41,7 +41,7 @@ Marks: ☐ not planned yet · 📝 step plan approved (ready to build) · ✅ do
 7. ✅ **Tier 2: analytics API + page; Tier 3 if time**  (requirements: R9, R10)
    - Change: warehouse query layer (fake at the boundary in tests), three `/analytics/*` endpoints, Analytics page with three charts, redeploy. Tier 3 (utilization, time-zone overlap) only if ahead of the Wed cutoff; otherwise recorded as next steps.
    - Verify: tests; regenerate types; smoke script extended to analytics and passes on deploy.
-8. ☐ **Presentation deck**  (requirements: R11)  [mechanical]
+8. ✅ **Presentation deck**  (requirements: R11)  [mechanical]
    - Change: `.pptx` in `docs/presentation/` from the plans and `docs/ai-log.md`: goals, process, decisions with options and tradeoffs, screenshots from the deployed app, next steps, plus backup slides (UI map, ERD, API, pipeline).
    - Verify: file opens; every spec requirement and cut item is represented; screenshots are from the deployed app.
 9. ✅ **Personal home, seeded identity, in-place coming-soon actions**  (requirements: R3 amended, R12)  [built before Step 8; the deck is last]

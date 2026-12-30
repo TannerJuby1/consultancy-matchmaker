@@ -38,4 +38,7 @@ make verify-silver     # silver equals the canonical dataset? (= cd backend && u
 The make targets read the profile from `backend/.env`. Standalone, pass it yourself: `databricks bundle run matchmaker_pipeline -t dev --profile koantek`; `scripts/bundle_info.py` and `verify_silver.py` use `DATABRICKS_CONFIG_PROFILE`, else `backend/.env`, else `koantek`.
 If you re-upload changed files, run `make pipeline-full` (= `databricks bundle run matchmaker_pipeline -t dev --full-refresh-all`); Auto Loader does not re-read overwritten files.
 
+## Presentation deck
+`make deck` rebuilds `docs/presentation/matchmaker.pptx` from the text in `scripts/deck_content.py` (layout in `scripts/build_deck.py`, python-pptx as a dev dependency). Screenshots go in `docs/presentation/screenshots/` (see the README there); a missing one shows a grey placeholder.
+
 See `AGENTS.md` for layout and rules, `docs/brief.md` for the assignment.
