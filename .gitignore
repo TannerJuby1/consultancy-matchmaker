@@ -4,6 +4,8 @@
 node_modules/
 .databricks/
 .env
+__pycache__/
+build/
 # >>> basic-sdlc (managed by install.sh)
 .sdlc/config.local.yaml
 .opencode/opencode.json

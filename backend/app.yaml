@@ -1,4 +1,11 @@
 command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
 env:
-  - name: PGDATABASE
-    valueFrom: postgres   # resource key declared in databricks.yml (Lakebase Autoscaling)
+  # PGHOST, PGPORT, PGDATABASE, PGUSER and PGSSLMODE are injected automatically by the
+  # `postgres` app resource (databricks.yml). Do NOT map PGDATABASE with valueFrom: that
+  # yields the resource path, not the database name.
+  - name: PGENDPOINT
+    valueFrom: postgres   # ASSUMPTION: the postgres resource injects this; verify on first deploy (probe reports not_configured if empty)
+  - name: WAREHOUSE_ID
+    valueFrom: warehouse
+  - name: VOLUME_FULL_NAME
+    valueFrom: raw-extracts

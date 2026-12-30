@@ -1,0 +1,37 @@
+# Step 9: Personal home, seeded identity, in-place "coming soon" actions
+Requirements: R3 (amended), R12 (new)      Mechanical: no
+Status: ✅
+
+## What changes
+- **Seeding "you" without putting personal data in git.** `backend/.env` gets `SEED_ME_NAME` and `SEED_ME_EMAIL` (placeholders in `.env.example`; your real values only in the gitignored `.env`). `generate(me=...)` overrides the name and email of one existing consultant (id 60: US, 7 skills, 2 assignments, 3 requests sent with 2 pending, 3 received all pending) and changes nothing else, so every count stays the same (60 consultants, 120 requests, 315 skills) and the Step 5-7 smoke checks, `silver == canonical` and the analytics totals still hold. `make seed`, `make extracts` and `scripts/verify_silver.py` all read the same settings, so Lakebase and the pipeline agree. Tests call `generate()` with no `me`, so the canonical numbers are unchanged, plus new tests with a fake `me`.
+- **`GET /api/me/profile`** (new router, typed models): the caller's email (from the existing `current_user`) is matched to a consultant, case-insensitively. Returns the consultant (skills, assignments with project and client), requests they sent, requests waiting for them, counts of pending, and an allocation block: `current_allocation_pct` (assignments covering today), `capacity_pct` (100 minus that, floored at 0), and a 12-month timeline (6 months back through 5 months ahead, which includes the current month; the sum of overlapping `allocation_pct` per month), and the API's `as_of` date, which the page uses for active versus upcoming. No match -> `404 {"detail": "No consultant profile for you yet"}`. The local dev fallback user takes `SEED_ME_EMAIL` when it is set, so `make dev-api` shows your own profile. The profile is always derived from the server-side identity, never from a client-supplied id.
+- **Home page at `/`** (Discover moves to `/discover`; nav becomes Home, Discover, Projects, Requests, Analytics): greeting, five at-a-glance cards (skills, active projects, requests I sent still pending, requests waiting for me, current allocation %), then My skills, My projects, Requests I sent, Requests for me, and an allocation-over-time chart (recharts, with a 100% reference line and an accessible data table). No-profile state ("You don't have a consultant profile yet") plus the standard loading, error and warming states.
+- **"Coming soon" actions in place of the Roadmap panel** (R3 amended): a `ComingSoonButton` shows an enabled, clearly labelled button where the action would live (Request a session on Discover results and consultant profiles; Accept and Decline on requests waiting for me; Update my skills on Home) and opens a native `<dialog>` (Esc and a Close button, focus returns to the button) saying it is coming soon, with the text from `/api/roadmap` by id. The side `RoadmapPanel` and its CSS are removed; `/api/roadmap` stays (feeds the dialog text and the deck). Still no write path: every POST/PUT/PATCH/DELETE to `/api/*` remains 405.
+- Smoke: `scripts/smoke.py` adds a check that `/api/me/profile` returns 200 with skills for the signed-in user.
+- Docs: spec R3 amended and R12 added; design notes updated; README seed note; log the decision in `docs/ai-log.md`.
+
+## Policies that apply
+core/tests-in-the-step, core/no-secret-leakage, karpathy/{goal-driven-execution, think-before-coding, simplicity-first, surgical-changes}, tdd/{meaningful-assertions, tests-first}, security/{validate-at-boundaries, authz-checked-server-side}, react/{follow-existing-patterns, typed-and-complete-ui}, fastapi/{typed-api-contract, async-all-the-way}
+Look first: no personal data in committed files, identity-derived (not client-supplied) profile lookup, allocation arithmetic (overlap months, 100% cap display), and that every action button opens the dialog rather than doing anything.
+
+## Verification
+- `cd backend && uv run ruff check . && uv run pytest -q` -> pass: generator with and without `me` (counts unchanged, only identity differs); profile endpoint by email (case-insensitive), 404 when unmatched, allocation sums per month and today (boundary dates inclusive), pending counts; writes still 405; the OpenAPI export has no drift (`make api-types`).
+- `cd frontend && npm run lint && npm run typecheck && npm run format:check && npm test && npm run build` -> pass: home states, cards, tables, chart summary; dialog opens on every coming-soon button, closes with Esc and Close, shows the roadmap text; nav and deep links (`/`, `/discover`).
+- Live: `make seed` (with your values in `.env`), `make extracts upload-extracts pipeline-full verify-silver` (silver still equals canonical, with your identity in the HR roster), `make deploy`, `make smoke` -> all pass including the new profile check.
+
+## Functional checks (for the developer to try by hand)
+1. Open the deployed app -> Home shows your name, your skills, two projects, requests sent and waiting.
+2. Allocation chart -> months line up with your two assignments; the current-allocation card matches.
+3. Click Accept on a waiting request -> a dialog says coming soon; Esc closes it; nothing changed (reload shows the same).
+4. Discover -> a Request a session button on a result opens the same dialog. The Roadmap side panel is gone.
+5. Sign in as nobody-seeded (or call `/api/me/profile` with another identity) -> friendly "no profile yet" state.
+
+Approved: 2026-12-29
+
+## Implementation log
+- Step recon: not needed; same files as Steps 2-7 (generate, seed, extracts, verify_silver, deps/me router, Layout, RoadmapPanel, analytics charts).
+- Not mine (changed before the step): none (a small Roadmap width CSS tweak is uncommitted and is replaced by this step when the panel is removed).
+- Verify results: backend ruff clean, 491 passed; frontend lint, typecheck, strict tsc (0 errors), format clean, 88 tests, build OK; npm audit 0. Live: `make seed` (identity from gitignored `backend/.env` onto consultant 60; counts unchanged 60/120/315), `make extracts upload-extracts`, `databricks bundle run matchmaker_pipeline --full-refresh-all` COMPLETED, `make verify-silver` OK (silver equals canonical, 8 rejects, 477 stale rows), local `/api/me/profile` (7 skills, 2 assignments, sent_pending 2, received_pending 3, allocation 100% now, timeline 2026-06..2027-05), then `make deploy` + `make smoke`: 15/15 PASS including `my_profile: 7 skills` (the deployed sign-in email matches the seeded consultant).
+- Review findings and rounds (reviewers gpt-6.2-sol, implementer Sonnet): round 1 fixed: seed identity validated and never echoed; verifier redacts the seed identity and the extracts writer refuses non-ignored directories; forwarded email validated before the profile lookup; `as_of` returned by the API and used by Home (Upcoming/Active/Past, distinct active projects); dialog content mounted before `showModal`; `make pipeline-full`; personal schema name removed from the Step 6 plan; design.md and step text aligned (timeline = 6 months back through 5 ahead). No second review round (deadline); fixes verified by tests, a redeploy and the smoke script.
+- Disputes: process environment variables override `.env` (standard pydantic-settings precedence; seed identity never comes from tracked files); `/api/me/profile` returns all received requests and Home filters to open ones. Note: the dev fallback email `dev@localhost` is not a valid email shape, so locally without SEED_ME_EMAIL the profile is 404 (the friendly no-profile state).
+- Changes requested by the developer:

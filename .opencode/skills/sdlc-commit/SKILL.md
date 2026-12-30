@@ -3,7 +3,7 @@ name: sdlc-commit
 description: Make the one commit for an approved step, with the detailed message.
 ---
 Only after the developer approved the step at validation.
-1. Mark the step ☑/✅ in `master-plan.md` and finish the step's `## Implementation log` in the same commit.
+1. Mark the step ✅ (from 📝) in both the step file's `Status:` line and `master-plan.md` and finish the step's `## Implementation log` in the same commit.
 2. Fill `.sdlc/templates/commit.md`. Subject: `commit_prefix` (default `Step {n}`; `Step {epic_step}.{n}` when `epic_step` is set) + what was built.
    Leave out empty sections. **Verification lists the verifier's actual commands and results, never a claim.** Deviations lists plan departures,
    accepted Disputes, policy exceptions, review fixes and deferred items. Also note skipped steps.

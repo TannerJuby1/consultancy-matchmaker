@@ -12,6 +12,7 @@ Status: draft | approved | in progress | complete
 ## Summary
 ## Goals and non-negotiables
 ## Steps
+Marks: ☐ not planned yet · 📝 step plan approved (ready to build) · ✅ done (committed)
 1. ☐ **<step name>**  (requirements: R1, R2)  [mechanical]
    - Change: <what>
    - Verify: <command or observable result>

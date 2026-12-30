@@ -1,5 +1,6 @@
 # Step <n>: <name>
 Requirements: <R ids>      Mechanical: yes | no
+Status: ☐ draft | 📝 approved | ✅ done   (always the same mark as this step in master-plan.md)
 
 ## What changes
 - <files / behaviours>
